@@ -27,6 +27,7 @@ Fechar a janela encerra o servidor; minimizar manda para a bandeja do Windows.
 | `-uninstall` | remove o plugin dos jogos e a regra de firewall |
 | `--sem-janela` | roda só no console (sem janela, sem assistente) |
 | `--porta=25560` | usa outra porta (ex.: para comparar com o servidor antigo) |
+| `--dados-teste` | usa `Ets2TestTelemetry.json` em vez do jogo (para criar/testar skins) |
 | `--qualquer-janela` | envia teclas para qualquer janela ativa (**só para testes**) |
 
 ## Configuração

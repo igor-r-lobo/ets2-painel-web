@@ -27,6 +27,7 @@ import java.util.Properties;
  *   --sem-janela        roda so no console (sem janela/bandeja e sem assistente de instalacao)
  *   --qualquer-janela   envia teclas para qualquer janela ativa (somente testes)
  *   --porta=N           usa outra porta (ex.: para comparar com o servidor antigo)
+ *   --dados-teste       usa Ets2TestTelemetry.json em vez do jogo (criar/testar skins)
  */
 public final class App {
 
@@ -126,7 +127,8 @@ public final class App {
         AppConfig base = AppConfig.load(home);
         String port = args.stream().filter(s -> s.startsWith("--porta=")).map(s -> s.substring(8)).findFirst().orElse(null);
         boolean anyWindow = args.contains("--qualquer-janela");
-        if (port == null && !anyWindow) return base;
+        boolean testData = args.contains("--dados-teste");
+        if (port == null && !anyWindow && !testData) return base;
         // reaplica as propriedades com as sobreposicoes da linha de comando
         Properties p = new Properties();
         try (var r = java.nio.file.Files.newBufferedReader(home.resolve("config").resolve("app.properties"))) {
@@ -135,6 +137,7 @@ public final class App {
         }
         if (port != null) p.setProperty("Port", port);
         if (anyWindow) p.setProperty("KeysAnyWindow", "true");
+        if (testData) p.setProperty("UseTestTelemetry", "true");
         return AppConfig.of(home, p);
     }
 
