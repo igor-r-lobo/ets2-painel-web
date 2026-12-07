@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Converte a struct crua no JSON da API, com os mesmos nomes e formatos do
- * servidor original (port de Ets2TelemetryData.cs; formato descrito em Telemetry.md).
+ * formato documentado (exemplo completo em Ets2TestTelemetry.json).
  */
 public final class TelemetryMapper {
 
@@ -23,9 +23,9 @@ public final class TelemetryMapper {
 
     private TelemetryMapper() {}
 
-    // ---- utilitarios iguais aos do C# ----
+    // ---- utilitarios ----
 
-    /** Segundos -> "0001-01-01T00:00:00Z" (DateTime a partir do ano 1, como no C#). */
+    /** Segundos -> "0001-01-01T00:00:00Z" (contagem a partir de 1 de janeiro do ano 1). */
     public static String secondsToDate(long seconds) {
         if (seconds < 0) seconds = 0;
         return ISO.format(EPOCH.plusSeconds(seconds));
@@ -161,7 +161,7 @@ public final class TelemetryMapper {
         ObjectNode n = JSON.createObjectNode();
         String id = r.str(p + "id");
         n.put("trailerNumber", i + 1);
-        // como no original: so conta como acoplado se a primeira carreta tambem estiver
+        // so conta como acoplada se a primeira carreta tambem estiver
         n.put("attached", r.bool("trailer0attached") && r.bool(p + "attached"));
         n.put("present", !id.isEmpty());
         n.put("id", id);
@@ -173,12 +173,12 @@ public final class TelemetryMapper {
         n.put("brandId", r.str(p + "brandId"));
         n.put("brand", r.str(p + "brand"));
         n.put("bodyType", r.str(p + "bodyType"));
-        n.put("cargo", r.str(p + "bodyType")); // o original tambem devolve bodyType aqui
+        n.put("cargo", r.str(p + "bodyType")); // o plugin nao informa a carga por carreta; usa o tipo de carroceria
         n.put("licensePlate", r.str(p + "licensePlate"));
         n.put("licensePlateCountry", r.str(p + "licensePlateCountry"));
         n.put("licensePlateCountryId", r.str(p + "licensePlateCountryId"));
         n.put("chainType", r.str(p + "chainType"));
-        // o original usava sempre a posicao da carreta 1; aqui cada carreta tem a sua
+        // posicao de cada carreta no mundo
         n.set("placement", placement(r.f64(p + "worldX"), r.f64(p + "worldY"), r.f64(p + "worldZ"),
                 r.f64(p + "rotationX"), r.f64(p + "rotationY"), r.f64(p + "rotationZ")));
         return n;

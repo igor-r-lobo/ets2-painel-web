@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /**
  * Lista branca acao -> scancode (config/keys.json). Somente estas acoes podem
- * ser disparadas pela skin. Sem o arquivo, usa os mesmos valores do FH6 Teclas.
+ * ser disparadas pela skin. Sem o arquivo, usa as teclas padrao do ETS2/ATS.
  */
 public final class KeyMap {
 

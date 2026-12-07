@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Instala o plugin de telemetria (ets2-telemetry-server.dll) em
- * &lt;jogo&gt;\bin\win_x64\plugins. Port de PluginSetup.cs.
+ * &lt;jogo&gt;\bin\win_x64\plugins.
  */
 public final class PluginInstaller {
 
@@ -88,7 +88,7 @@ public final class PluginInstaller {
         }
     }
 
-    /** Renomeia o plugin para .bak (como o original). */
+    /** Desinstala renomeando o plugin para .bak (pode ser restaurado). */
     public void uninstall(String gamePath) throws IOException {
         if (isSkipped(gamePath) || gamePath == null || gamePath.isBlank()) return;
         Path dll = pluginFile(Paths.get(gamePath));

@@ -26,7 +26,7 @@ import java.util.Properties;
  *   -uninstall          remove o plugin dos jogos e a regra de firewall e sai
  *   --sem-janela        roda so no console (sem janela/bandeja e sem assistente de instalacao)
  *   --qualquer-janela   envia teclas para qualquer janela ativa (somente testes)
- *   --porta=N           usa outra porta (ex.: para comparar com o servidor antigo)
+ *   --porta=N           usa outra porta nesta execucao
  *   --dados-teste       usa Ets2TestTelemetry.json em vez do jogo (criar/testar skins)
  */
 public final class App {
@@ -79,7 +79,7 @@ public final class App {
         } catch (Exception e) {
             log.error("Falha ao abrir a porta {}", config.port(), e);
             fatal(headless, "Nao foi possivel abrir a porta " + config.port() + ".\n"
-                    + "Ja existe outra copia do servidor (ou o servidor antigo) aberta?\n\n" + e.getMessage());
+                    + "Ja existe outro programa (ou outra copia deste) usando a porta?\n\n" + e.getMessage());
             return;
         }
         Broadcaster broadcaster = new Broadcaster(config, telemetry);

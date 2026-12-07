@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Copia (snapshot) da memoria compartilhada, com leitura por nome de campo.
- * Valores little-endian, como na struct C#.
+ * Valores little-endian, como gravados pelo plugin.
  */
 public final class RawTelemetry {
 
@@ -46,7 +46,7 @@ public final class RawTelemetry {
     public float f32(String name, int index) { return buf.getFloat(off(name, index, TelemetryLayout.Type.F32)); }
     public int u8(String name, int index) { return buf.get(off(name, index, TelemetryLayout.Type.U8)) & 0xFF; }
 
-    /** Texto UTF-8 terminado em zero (equivale ao BytesToString do C#). */
+    /** Texto UTF-8 terminado em zero (sem terminador, usa o campo inteiro). */
     public String str(String name) {
         TelemetryLayout.Field f = layout.field(name);
         if (f.type() != TelemetryLayout.Type.U8)

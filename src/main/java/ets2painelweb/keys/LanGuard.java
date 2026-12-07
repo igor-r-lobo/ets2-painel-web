@@ -5,7 +5,7 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
-/** Aceita somente enderecos da rede local (port de RedeLocal do FH6 Teclas). */
+/** Aceita somente enderecos da rede local (127.x, 10.x, 172.16-31.x, 192.168.x). */
 public final class LanGuard {
 
     private LanGuard() {}

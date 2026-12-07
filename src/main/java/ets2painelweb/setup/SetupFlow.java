@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /**
  * Primeira execucao / reinstalacao: instala o plugin no ETS2 e no ATS e cria a
- * regra de firewall (equivale ao SetupForm + SetupManager do original).
+ * regra de firewall.
  */
 public final class SetupFlow {
 

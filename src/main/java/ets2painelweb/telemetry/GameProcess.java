@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Verifica se o ETS2 ou o ATS esta rodando (port de Ets2ProcessHelper.cs).
+ * Verifica se o ETS2 ou o ATS esta rodando.
  * A varredura de processos e feita no maximo uma vez por segundo.
  */
 public final class GameProcess {

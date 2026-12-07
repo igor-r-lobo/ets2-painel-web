@@ -9,7 +9,7 @@
     <version>5.0.0</version>
     <name>ets2-painel-web</name>
     <url>https://github.com/igor-r-lobo/ets2-painel-web</url>
-    <description>Servidor de telemetria ETS2/ATS + botoes do painel (FH6 Teclas) em um so programa</description>
+    <description>Servidor de telemetria ETS2/ATS + botoes do painel que acionam o jogo no PC</description>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

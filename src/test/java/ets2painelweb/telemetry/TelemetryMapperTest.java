@@ -30,7 +30,7 @@ class TelemetryMapperTest {
     }
 
     @Test
-    void datasNoFormatoDoOriginal() {
+    void datasNoFormatoDaApi() {
         assertEquals("0001-01-01T00:00:00Z", TelemetryMapper.secondsToDate(-5));
         assertEquals("0001-01-01T03:01:40Z", TelemetryMapper.secondsToDate(10900));
         assertEquals("0001-01-09T18:09:00Z", TelemetryMapper.minutesToDate(12609));

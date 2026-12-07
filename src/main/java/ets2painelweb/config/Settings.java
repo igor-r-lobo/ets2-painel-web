@@ -12,7 +12,7 @@ import java.nio.file.Path;
 
 /**
  * Preferencias gravadas pelo programa (config/settings.json): pastas dos jogos,
- * interface de rede escolhida etc. Equivale ao Settings.cs original.
+ * interface de rede escolhida etc.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public final class Settings {

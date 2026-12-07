@@ -102,7 +102,7 @@ public final class WebServer implements AutoCloseable {
     }
 
     private void routes() {
-        // CORS liberado como no original (o menu pode testar outro IP)
+        // CORS liberado (o menu pode testar outro IP)
         app.before(ctx -> {
             ctx.header("Access-Control-Allow-Origin", "*");
             ctx.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");

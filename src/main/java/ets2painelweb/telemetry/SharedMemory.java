@@ -6,7 +6,7 @@ import com.sun.jna.platform.win32.WinNT;
 import ets2painelweb.win.Win32;
 
 /**
- * Le a memoria compartilhada criada pelo plugin do jogo (port de SharedProcessMemory.cs).
+ * Le a memoria compartilhada criada pelo plugin do jogo.
  * Abre o mapeamento sob demanda; se o jogo ainda nao estiver aberto, tenta de novo
  * na proxima leitura.
  */

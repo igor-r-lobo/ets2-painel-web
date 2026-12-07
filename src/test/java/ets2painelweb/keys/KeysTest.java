@@ -38,7 +38,7 @@ class KeysTest {
     }
 
     @Test
-    void mapaPadraoIgualAoFh6Teclas() {
+    void mapaPadraoComAsTeclasDoJogo() {
         KeyMap m = KeyMap.defaults();
         assertEquals(0x39, m.find("parkbrake").orElseThrow().scancode());
         assertEquals(0x1C, m.find("OK").orElseThrow().scancode());

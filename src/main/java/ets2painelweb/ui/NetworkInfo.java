@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Interfaces de rede ativas com IPv4 (port de NetworkHelper.cs). */
+/** Interfaces de rede ativas com IPv4. */
 public record NetworkInfo(String id, String name, String ip) {
 
     @Override

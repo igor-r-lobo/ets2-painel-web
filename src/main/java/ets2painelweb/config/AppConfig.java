@@ -10,8 +10,7 @@ import java.nio.file.Paths;
 import java.util.Properties;
 
 /**
- * Configuracao lida de config/app.properties (equivalente ao appSettings do
- * Ets2Telemetry.exe.config original).
+ * Configuracao lida de config/app.properties.
  */
 public final class AppConfig {
 

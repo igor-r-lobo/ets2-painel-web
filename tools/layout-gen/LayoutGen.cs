@@ -1,6 +1,6 @@
 // Gera telemetry-layout.json com o offset de cada campo da Ets2TelemetryStructure,
 // calculado pelo proprio marshaller do .NET (Marshal.OffsetOf). O servidor Java usa
-// esse arquivo para ler a memoria compartilhada exatamente como o servidor C# original.
+// esse arquivo para ler a memoria compartilhada exatamente como o plugin a grava.
 //
 // Uso: gerar.bat  (grava ..\..\src\main\resources\telemetry-layout.json)
 

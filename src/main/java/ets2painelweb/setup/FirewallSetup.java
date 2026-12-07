@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * Regra de entrada do Firewall do Windows para a porta do servidor, somente
- * para a sub-rede local (port de FirewallSetup.cs). Pede UAC apenas quando
+ * para a sub-rede local. Pede UAC apenas quando
  * precisa criar ou apagar a regra.
  */
 public final class FirewallSetup {

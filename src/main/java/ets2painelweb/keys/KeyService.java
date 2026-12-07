@@ -13,7 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * Regras dos botoes (iguais ao FH6 Teclas):
+ * Regras dos botoes:
  *  - so aceita as acoes da lista branca (keys.json);
  *  - so aceita pedidos da rede local;
  *  - so aperta a tecla se o ETS2 ou o ATS estiver em primeiro plano.

@@ -14,8 +14,8 @@ import java.util.Map;
  * Mapa de offsets da memoria compartilhada "Local\SimTelemetrySCS".
  *
  * O arquivo telemetry-layout.json e gerado por tools/layout-gen a partir da
- * struct C# original (Ets2TelemetryStructure.cs) usando Marshal.OffsetOf, de
- * modo que a leitura em Java fica byte a byte igual a do servidor C#.
+ * definicao da struct do plugin (Ets2TelemetryStructure.cs), de modo que a
+ * leitura fica byte a byte igual a escrita do plugin.
  */
 public final class TelemetryLayout {
 

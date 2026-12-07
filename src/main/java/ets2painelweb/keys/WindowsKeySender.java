@@ -8,7 +8,7 @@ import ets2painelweb.telemetry.GameProcess;
 
 /**
  * Envia teclas por scancode com SendInput (o jogo le scancodes, nao codigos
- * virtuais). Port de ApertarTecla/Enviar/JogoEmFoco do Fh6Teclas.cs.
+ * virtuais) e identifica o processo da janela em primeiro plano.
  */
 public final class WindowsKeySender implements KeySender {
 

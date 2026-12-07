@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Envia a telemetria por POST para BroadcastUrl a cada BroadcastRate segundos,
- * com os cabecalhos X-UserId e X-UserPassword em Base64 (igual ao original).
+ * com os cabecalhos X-UserId e X-UserPassword em Base64.
  */
 public final class Broadcaster implements AutoCloseable {
 

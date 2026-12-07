@@ -51,7 +51,7 @@ public class TelemetryService implements AutoCloseable {
     public synchronized RawTelemetry snapshot() {
         boolean running = GameProcess.isRunning();
         if (!running) {
-            memory.close(); // reabre quando o jogo voltar (o mapeamento antigo fica com dados velhos)
+            memory.close(); // reabre quando o jogo voltar (o mapeamento anterior fica com dados velhos)
             return RawTelemetry.empty(layout);
         }
         byte[] data = memory.read();
