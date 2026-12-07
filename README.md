@@ -69,7 +69,12 @@ Para evitar que alguém aperte teclas no seu PC indevidamente, o servidor:
 
 ## Instalação e primeiro uso
 
-1. Baixe e extraia a pasta `ets2-painel-web` em qualquer lugar do PC (ex.: `C:\Jogos\ets2-painel-web`).
+> **Só quer usar?** Não precisa compilar nada. Baixe o programa pronto:
+> **[⬇ ets2-painel-web-windows-x64.zip](https://github.com/igor-r-lobo/ets2-painel-web/raw/main/download/ets2-painel-web-windows-x64.zip)** (cerca de 38 MB, pasta [`download/`](download/) deste repositório).
+>
+> O restante do repositório é o código-fonte, para quem quiser estudar, sugerir melhorias ou criar skins (veja [Compilando a partir do código](#compilando-a-partir-do-código)).
+
+1. Baixe o zip acima e extraia a pasta `ets2-painel-web` em qualquer lugar do PC (ex.: `C:\Jogos\ets2-painel-web`). Clique com o botão direito no zip → **Extrair tudo**. Não rode o programa de dentro do zip.
 2. Abra **`ets2-painel-web.exe`**. Não é preciso instalar Java, ele já vem junto.
 3. Na primeira vez o programa faz duas coisas:
    - **Instala o plugin de telemetria** no ETS2 e no ATS. Ele procura os jogos em todas as bibliotecas da Steam. Se não encontrar, pergunta a pasta do jogo (ex.: `D:\STEAM\steamapps\common\Euro Truck Simulator 2`). Clique em **Cancelar** para pular um jogo que você não tem.
@@ -250,7 +255,7 @@ Requisitos: **Windows 10/11 64 bits** e **JDK 21** (recomendado: Eclipse Temurin
 build.bat
 ```
 
-Gera `dist\ets2-painel-web\` com `ets2-painel-web.exe`, o Java embutido, `html\`, `config\` e `plugins\`. Essa pasta pode ser copiada para outro PC.
+Gera `dist\ets2-painel-web\` com `ets2-painel-web.exe`, o Java embutido (só com os módulos usados), `html\`, `config\` e `plugins\`. Essa pasta pode ser copiada para outro PC. No fim, o mesmo conteúdo é compactado em `download\ets2-painel-web-windows-x64.zip`, o arquivo oferecido para download no início deste README. Ao publicar uma nova versão, rode `build.bat` e faça commit do zip atualizado junto com o código.
 
 - Só compilar e rodar os testes: `mvnw.cmd test`
 - Rodar sem empacotar: `mvnw.cmd package` e depois `java -jar target\ets2-painel-web.jar` (na pasta do projeto)
