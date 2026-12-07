@@ -1,0 +1,654 @@
+/* cluster-kit.css - estilos comuns das skins do ETS2 Painel Web
+   (extraido da skin volvo-fh6)
+
+   O painel (SVG) e os botoes sao dimensionados e centralizados pelo
+   Cluster.layout() (cluster-kit.js), conforme o tamanho/orientacao da tela.
+
+   TEMA: cada skin redefine as variaveis abaixo no seu dashboard.css, por ex.:
+       .dashboard { --cl-bg: #000; --k-backlight: #72e86c; }
+   Os valores padrao sao os da volvo-fh6. */
+
+.dashboard {
+    /* ---- tela ---- */
+    --cl-bg: #000;                               /* fundo da pagina */
+    --cl-font: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --cl-status: #8f9aa6;                        /* "Conectando..." sobre o painel */
+
+    /* ---- barra de teclas ---- */
+    --k-bar-bg: linear-gradient(#0b0c0e, #16181b 40%, #0d0e10);
+    --k-bar-border: #1d232a;
+    --k-bar-radius: 30px;
+    --k-label: #8c97a3;                          /* nome dos botoes */
+    --k-label-key: #6f7a86;                      /* tecla entre colchetes */
+    --k-label-key-border: #3a424b;
+    --k-font: var(--cl-font);
+
+    /* retroiluminacao (limpador) */
+    --k-backlight: #72e86c;
+    --k-backlight-dim: #1f3a1e;
+    --k-backlight-glow: rgba(114, 232, 108, 0.8);
+
+    /* freio de mao */
+    --k-pb-face: linear-gradient(170deg, #2a2d31 0%, #101113 45%, #050506 100%);
+    --k-pb-trim: #c9ced3;                        /* filete superior */
+    --k-pb-icon: #d9dee3;
+    --k-pb-led-off: #3a1215;
+    --k-pb-led: #ff3346;
+    --k-pb-led-glow: rgba(255, 40, 60, 0.85);
+
+    /* pisca-alerta */
+    --k-hz-face: linear-gradient(160deg, #2b2b2d 0%, #18181a 40%, #0c0c0d 100%);
+    --k-hz-off: #6e1216;
+    --k-hz-active: #8f171c;
+    --k-hz-on: #ff2a2f;
+    --k-hz-glow: rgba(255, 40, 45, 0.85);
+    --k-hz-icon: #f1f1f1;
+
+    /* limpador */
+    --k-rocker-face: linear-gradient(90deg, #050505 0%, #1b1b1b 18%, #121212 50%, #1b1b1b 82%, #050505 100%);
+
+    /* carreta */
+    --k-tr-bracket: linear-gradient(90deg, #0c0c0c, #1e1e1e 50%, #0c0c0c);
+    --k-tr-face: linear-gradient(100deg, #55524d 0%, #403e3a 35%, #33312e 100%);
+    --k-tr-icon: #f2f2f2;
+    --k-tr-on: #ffb340;
+    --k-tr-on-glow: rgba(255, 170, 40, 0.8);
+
+    /* start/stop */
+    --k-ss-ring: linear-gradient(150deg, #fbfcfd 0%, #b9bfc5 28%, #eef1f3 50%, #8d949b 75%, #d6dade 100%);
+    --k-ss-face: radial-gradient(circle at 50% 30%, #2d2e31 0%, #141416 55%, #060607 100%);
+    --k-ss-text: #f4f4f4;
+    --k-ss-led-off: repeating-linear-gradient(90deg, #3d2a10 0 3px, #2a1d0b 3px 5px);
+    --k-ss-led: repeating-linear-gradient(90deg, #ffb238 0 3px, #ff9a1a 3px 5px);
+    --k-ss-glow: rgba(255, 160, 40, 0.8);
+    --k-ss-hold: #ff9a1a;
+
+    /* OK */
+    --k-ok-bezel: linear-gradient(160deg, #3a3d41 0%, #18191b 50%, #2b2d30 100%);
+    --k-ok-face: radial-gradient(ellipse at 50% 25%, #2c2d30 0%, #151618 60%, #0a0a0b 100%);
+    --k-ok-text: #f2f4f6;
+    --k-ok-glow: rgba(255, 255, 255, 0.35);
+
+    /* avisos */
+    --k-ok-dot: #35d06a;
+    --k-warn-dot: #ffad1f;
+    --k-err-dot: #ff3b30;
+}
+
+/* a escala fixa do nucleo (para skins antigas de tamanho fixo) nao se aplica as skins
+   do kit (o cluster-kit.js marca o <html> com a classe "cl-kit") */
+html.cl-kit, html.cl-kit body {
+    background-color: #000;
+}
+html.cl-kit body {
+    -webkit-transform: none !important;
+    transform: none !important;
+    -webkit-text-size-adjust: 100%;
+}
+
+.cl-kit .dashboard {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden;
+    background: var(--cl-bg);
+    font-family: var(--cl-font);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    cursor: default;
+}
+
+/* ate o primeiro layout rodar, nada aparece fora do lugar */
+.dashboard:not(.cl-ready) #cl-cluster,
+.dashboard:not(.cl-ready) #cl-controls {
+    visibility: hidden;
+}
+
+#cl-cluster {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 720px;
+}
+
+#cl-root,
+#cl-root svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#cl-root text {
+    font-family: var(--cl-font);
+}
+
+/* luzes-espia: invisiveis quando apagadas, como no painel real */
+.tt {
+    opacity: 0;
+    transition: opacity 0.08s linear;
+}
+.tt.dim {
+    opacity: 0.12;
+}
+.tt.on {
+    opacity: 1;
+}
+
+/* parte eletrica desligada: elementos retroiluminados (.lit) escurecem */
+.lit {
+    transition: opacity 0.6s ease;
+}
+.cl-off .lit {
+    opacity: 0.18;
+}
+.cl-off .tt,
+.cl-off .tt.dim {
+    opacity: 0;
+}
+.cl-off .lcd {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+.cl-trip-reset {
+    cursor: pointer;
+}
+
+#cl-status {
+    position: absolute;
+    left: 0;
+    top: 41.7%;
+    width: 100%;
+    text-align: center;
+    color: var(--cl-status);
+    font-size: 40px;         /* ajustado pelo layout */
+    font-weight: 300;
+    letter-spacing: 1px;
+    pointer-events: none;
+    text-shadow: 0 0 6px #000, 0 0 12px #000;
+}
+
+/* =====================================================================
+   BOTOES (start/stop, freio de mao, pisca-alerta, limpador, carreta, OK)
+   #cl-controls = caixa ja escalada (posicao/tamanho pelo layout)
+   #cl-keys     = conteudo em tamanho natural, escalado com transform
+   Formas: .k-row (6 em linha), .k-grid3 (3x2) ou .k-grid (2x3).
+   ===================================================================== */
+
+#cl-controls {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+#cl-keys {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: -webkit-max-content;
+    width: max-content;
+    padding: 20px 44px 12px;
+    box-sizing: border-box;
+    border-radius: var(--k-bar-radius);
+    background: var(--k-bar-bg);
+    border: 2px solid var(--k-bar-border);
+    font-family: var(--k-font);
+    -webkit-transform-origin: 0 0;
+    transform-origin: 0 0;
+}
+
+.k-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 80px;
+}
+.k-grid .k-buttons,
+.k-grid3 .k-buttons {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    gap: 34px 64px;
+}
+.k-grid3 .k-buttons {
+    grid-template-columns: auto auto auto;
+}
+
+.k-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 224px;
+    justify-content: space-between;
+}
+
+.k-label {
+    color: var(--k-label);
+    font-size: 20px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+}
+.k-label span {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: 1px solid var(--k-label-key-border);
+    border-radius: 5px;
+    font-size: 16px;
+    letter-spacing: 0;
+    color: var(--k-label-key);
+}
+
+[data-action] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- freio de mao (botao preto brilhante, filete, LED) ---------- */
+.k-pb {
+    position: relative;
+    width: 210px;
+    height: 186px;
+    margin-top: 6px;
+    border-radius: 16px;
+    background: var(--k-pb-face);
+    border-top: 9px solid var(--k-pb-trim);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 8px rgba(0, 0, 0, 0.9);
+    transition: transform 0.08s, box-shadow 0.08s;
+}
+.k-pb:before {  /* reflexo do acabamento brilhante */
+    content: "";
+    position: absolute;
+    left: 10px; right: 10px; top: 6px; height: 50px;
+    border-radius: 10px;
+    background: linear-gradient(rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
+    pointer-events: none;
+}
+.k-pb-led {
+    position: absolute;
+    left: 50%;
+    top: 26px;
+    width: 54px;
+    height: 9px;
+    margin-left: -27px;
+    border-radius: 5px;
+    background: var(--k-pb-led-off);
+    transition: background 0.1s, box-shadow 0.1s;
+}
+.k-pb.on .k-pb-led {
+    background: var(--k-pb-led);
+    box-shadow: 0 0 10px 2px var(--k-pb-led-glow), 0 0 26px 6px var(--k-pb-led-glow);
+}
+.k-pb-icon {
+    position: absolute;
+    left: 50%;
+    top: 66px;
+    width: 96px;
+    height: 78px;
+    margin-left: -48px;
+    color: var(--k-pb-icon);
+}
+.k-pb-icon svg, .k-wiper-icon svg, .k-tr-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.k-pb:active, .k-pb.busy {
+    transform: translateY(4px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* ---------- pisca-alerta (tecla, janela com triangulo, base serrilhada) ---------- */
+.k-hz {
+    position: relative;
+    width: 150px;
+    height: 196px;
+    border-radius: 40px 40px 12px 12px / 30px 30px 12px 12px;
+    background: var(--k-hz-face);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.10), inset 0 0 0 2px #0a0a0a;
+    transition: transform 0.08s, box-shadow 0.08s;
+}
+.k-hz-window {
+    position: absolute;
+    left: 50%;
+    top: 36px;
+    width: 74px;
+    height: 70px;
+    margin-left: -37px;
+    border-radius: 6px;
+    background: var(--k-hz-off);
+    color: var(--k-hz-icon);
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+    transition: background 0.06s, box-shadow 0.06s;
+}
+.k-hz-window svg {
+    position: absolute;
+    left: 13px;
+    top: 10px;
+    width: 48px;
+    height: 44px;
+    opacity: 0.75;
+}
+.k-hz.active .k-hz-window {
+    background: var(--k-hz-active);
+}
+.k-hz.on .k-hz-window {
+    background: var(--k-hz-on);
+    box-shadow: 0 0 14px 3px var(--k-hz-glow), 0 0 34px 8px var(--k-hz-glow);
+}
+.k-hz.on .k-hz-window svg {
+    opacity: 1;
+}
+.k-hz-grip {   /* parte serrilhada de baixo */
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    height: 60px;
+    border-radius: 6px 6px 10px 10px;
+    background-color: #151517;
+    background-image: radial-gradient(circle, #2c2c2f 1.2px, transparent 1.6px);
+    background-size: 6px 6px;
+    box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+.k-hz:active, .k-hz.busy {
+    transform: translateY(4px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 2px #0a0a0a;
+}
+
+/* ---------- limpador (interruptor basculante, retroiluminado) ---------- */
+.k-rocker {
+    position: relative;
+    width: 156px;
+    height: 196px;
+    border-radius: 44px / 26px;
+    background: var(--k-rocker-face);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.85), inset 0 0 0 3px #0a0a0a, inset 0 0 0 5px #262626;
+    overflow: hidden;
+    color: var(--k-backlight);
+}
+.k-rocker-half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    box-sizing: border-box;
+    transition: background 0.08s;
+}
+.k-up { top: 0; }
+.k-down { top: 50%; border-top: 1px solid rgba(0, 0, 0, 0.9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.k-rocker-half:active, .k-rocker-half.busy {
+    background: rgba(0, 0, 0, 0.45);
+}
+.k-wiper-icon {
+    position: absolute;
+    left: 50%;
+    top: 22px;
+    width: 80px;
+    height: 70px;
+    margin-left: -40px;
+    opacity: 0.55;
+    transition: opacity 0.15s, filter 0.15s;
+}
+.k-wiper-text {
+    margin-top: 10px;
+    text-align: center;
+    color: var(--k-backlight);
+    font-size: 15px;
+    line-height: 18px;
+    letter-spacing: 1px;
+    opacity: 0.55;
+    transition: opacity 0.15s;
+}
+#k-wiper.on .k-wiper-icon {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--k-backlight-glow));
+}
+#k-wiper.on .k-wiper-text {
+    opacity: 1;
+    text-shadow: 0 0 6px var(--k-backlight-glow);
+}
+.k-wiper-leds {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+.k-wiper-leds i {
+    width: 22px;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--k-backlight-dim);
+}
+.k-wiper-leds i.on {
+    background: var(--k-backlight);
+    box-shadow: 0 0 8px var(--k-backlight-glow);
+}
+.k-sign {
+    position: absolute;
+    right: 16px;
+    color: var(--k-backlight);
+    opacity: 0.6;
+    font-size: 26px;
+    line-height: 26px;
+}
+.k-up .k-sign { top: 12px; }
+.k-down .k-sign { bottom: 12px; }
+
+/* ---------- carreta (tecla em suporte com furos de fixacao) ---------- */
+.k-tr-bracket {
+    position: relative;
+    width: 128px;
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 14px;
+    background: var(--k-tr-bracket);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.85);
+}
+.k-tr-hole {
+    width: 20px;
+    height: 20px;
+    margin: 4px 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #050505 40%, #3a3a3a 45%, #121212 70%);
+}
+.k-tr {
+    position: relative;
+    width: 108px;
+    height: 140px;
+    border-radius: 9px;
+    background: var(--k-tr-face);
+    color: var(--k-tr-icon);
+    box-shadow: inset 0 0 0 2px #24231f, inset 2px 2px 0 rgba(255, 255, 255, 0.12), 2px 3px 6px rgba(0, 0, 0, 0.7);
+    transition: transform 0.08s, box-shadow 0.08s;
+}
+.k-tr:active, .k-tr.busy {
+    transform: translateY(3px);
+    box-shadow: inset 0 0 0 2px #24231f, inset 2px 2px 0 rgba(255, 255, 255, 0.08), 1px 1px 3px rgba(0, 0, 0, 0.7);
+}
+.k-tr-icon {
+    position: absolute;
+    left: 50%;
+    top: 34px;
+    width: 72px;
+    height: 36px;
+    margin-left: -36px;
+}
+.k-tr-text {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: 80px;
+    text-align: center;
+    color: var(--k-tr-icon);
+    font-size: 26px;
+    font-weight: 500;
+}
+.k-tr.on .k-tr-text {
+    color: var(--k-tr-on);
+    text-shadow: 0 0 8px var(--k-tr-on-glow);
+}
+
+/* ---------- start/stop (aro, face preta, LED) ----------
+   toque = Q, segurar = E (Cluster.keys.bindStartStop) */
+.k-ss {
+    position: relative;
+    width: 186px;
+    height: 186px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--k-ss-ring);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.85), inset 0 0 0 2px rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+}
+.k-ss-face {
+    position: absolute;
+    left: 15px; top: 15px; right: 15px; bottom: 15px;
+    border-radius: 50%;
+    background: var(--k-ss-face);
+    box-shadow: 0 0 0 3px #1b1c1e, inset 0 4px 6px rgba(255, 255, 255, 0.10), inset 0 -6px 12px rgba(0, 0, 0, 0.9);
+    transition: transform 0.08s, box-shadow 0.08s;
+}
+.k-ss-face:before {   /* reflexo */
+    content: "";
+    position: absolute;
+    left: 18%; right: 18%; top: 5%; height: 30%;
+    border-radius: 50%;
+    background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0));
+    pointer-events: none;
+}
+.k-ss-led {
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 40px;
+    height: 9px;
+    margin-left: -20px;
+    border-radius: 4px;
+    background: var(--k-ss-led-off);
+    transition: background 0.15s, box-shadow 0.15s;
+}
+.k-ss.on .k-ss-led {
+    background: var(--k-ss-led);
+    box-shadow: 0 0 8px 2px var(--k-ss-glow), 0 0 22px 5px var(--k-ss-glow);
+}
+.k-ss-text {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: 46px;
+    text-align: center;
+    color: var(--k-ss-text);
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 26px;
+    letter-spacing: 1.5px;
+}
+.k-ss-text small {
+    display: block;
+    margin-top: 3px;
+    font-size: 17px;
+    letter-spacing: 1px;
+    opacity: 0.85;
+}
+.k-ss.pressing .k-ss-face,
+.k-ss.held .k-ss-face,
+.k-ss.busy .k-ss-face {
+    transform: scale(0.965);
+    box-shadow: 0 0 0 3px #1b1c1e, inset 0 2px 4px rgba(255, 255, 255, 0.06), inset 0 -3px 8px rgba(0, 0, 0, 0.9);
+}
+/* enquanto segura: aro acende ate o tempo de "segurar" (700 ms) */
+.k-ss.pressing {
+    animation: k-ss-hold 0.7s linear forwards;
+}
+.k-ss.held {
+    box-shadow: 0 0 0 4px var(--k-ss-hold), 0 0 22px 6px var(--k-ss-glow), 0 10px 22px rgba(0, 0, 0, 0.85);
+}
+@keyframes k-ss-hold {
+    from { box-shadow: 0 0 0 0 transparent, 0 10px 22px rgba(0, 0, 0, 0.85); }
+    to   { box-shadow: 0 0 0 4px var(--k-ss-hold), 0 10px 22px rgba(0, 0, 0, 0.85); }
+}
+.k-ss.error .k-ss-face { box-shadow: 0 0 0 3px #ff3b30, inset 0 -6px 12px rgba(0, 0, 0, 0.9); }
+
+/* ---------- OK (tecla de volante: borracha, moldura, texto retroiluminado) ---------- */
+.k-ok-bezel {
+    width: 168px;
+    height: 168px;
+    margin-top: 10px;
+    padding: 9px;
+    box-sizing: border-box;
+    border-radius: 34px;
+    background: var(--k-ok-bezel);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 4px rgba(0, 0, 0, 0.8);
+}
+.k-ok {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    background: var(--k-ok-face);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.10), inset 0 -4px 10px rgba(0, 0, 0, 0.9), 0 0 0 2px #0b0b0c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s, box-shadow 0.08s;
+}
+.k-ok span {
+    color: var(--k-ok-text);
+    font-size: 50px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-shadow: 0 0 6px var(--k-ok-glow);
+}
+.k-ok:active, .k-ok.busy {
+    transform: scale(0.95);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 6px rgba(0, 0, 0, 0.9), 0 0 0 2px #0b0b0c;
+}
+.k-ok:active span, .k-ok.busy span {
+    filter: brightness(1.3);
+    text-shadow: 0 0 10px var(--k-ok-text);
+}
+.k-ok.error { box-shadow: 0 0 0 3px #ff3b30 inset; }
+
+/* ---------- avisos ---------- */
+.limit { animation: k-shake 0.3s; }
+.error .k-pb-led, .error.k-tr, .k-rocker-half.error { box-shadow: 0 0 0 3px #ff3b30 inset; }
+@keyframes k-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.k-status {
+    /* largura = a do painel de botoes, sem alarga-lo quando o texto muda */
+    width: 0;
+    min-width: 100%;
+    margin-top: 14px;
+    line-height: 22px;
+    text-align: center;
+    font-size: 17px;
+    color: var(--k-label-key);
+    pointer-events: none;
+}
+.k-status i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: #555;
+}
+.k-status.ok i { background: var(--k-ok-dot); }
+.k-status.warn i { background: var(--k-warn-dot); }
+.k-status.err i { background: var(--k-err-dot); }

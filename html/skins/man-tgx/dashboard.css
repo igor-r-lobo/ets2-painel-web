@@ -1,0 +1,19 @@
+/* MAN TGX - tema (variaveis do scripts/cluster-kit.css)
+   Grafite, retroiluminacao ambar como o display do TGX. */
+.dashboard {
+    --cl-bg: #08090a;
+    --cl-status: #ffcf70;
+    --k-bar-bg: linear-gradient(#34383d, #1c1e21 45%, #0e0f11);
+    --k-bar-border: #43484e;
+    --k-label: #b0b6bc;
+    --k-backlight: #ffb000;
+    --k-backlight-dim: #3d2a00;
+    --k-backlight-glow: rgba(255, 176, 0, 0.8);
+    --k-ss-ring: linear-gradient(150deg, #c9ced3 0%, #5f666d 35%, #b5bbc1 55%, #3c4146 80%, #9ea5ac 100%);
+    --k-tr-on: #ffb000;
+}
+
+/* segmentos de combustivel/AdBlue do conta-giros */
+.seg { opacity: 0.14; }
+.seg.on { opacity: 1; }
+.cl-off .seg { opacity: 0.06; }

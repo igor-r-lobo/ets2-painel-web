@@ -1,0 +1,21 @@
+/* Scania - tema da barra de teclas (variaveis do scripts/cluster-kit.css)
+   Azul-marinho, retroiluminacao branca-fria e detalhes vermelhos. */
+.dashboard {
+    --cl-bg: #03060c;
+    --cl-status: #b4c2d8;
+    --k-bar-bg: linear-gradient(#142443, #0a1428 50%, #050a14);
+    --k-bar-border: #2a3a5a;
+    --k-label: #a9b8cf;
+    --k-label-key: #7c8ba3;
+    --k-label-key-border: #33456a;
+    --k-backlight: #e6eeff;
+    --k-backlight-dim: #2a3245;
+    --k-backlight-glow: rgba(220, 232, 255, 0.85);
+    --k-pb-trim: #e3141b;
+    --k-ss-led: repeating-linear-gradient(90deg, #ffffff 0 3px, #dfe8ff 3px 5px);
+    --k-ss-led-off: repeating-linear-gradient(90deg, #2a3040 0 3px, #1d2230 3px 5px);
+    --k-ss-glow: rgba(220, 232, 255, 0.8);
+    --k-ss-hold: #e3141b;
+    --k-tr-on: #ffffff;
+    --k-tr-on-glow: rgba(220, 232, 255, 0.9);
+}

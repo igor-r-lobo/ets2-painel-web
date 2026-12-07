@@ -1,0 +1,12 @@
+/* Volvo FH6 Digital Cluster
+   Layout, luzes-espia e barra de teclas vem do scripts/cluster-kit.css.
+   Os valores padrao do kit SAO o tema da volvo-fh6 (verde Volvo no limpador,
+   LED ambar no start/stop, aro cromado); aqui so o que e proprio da skin. */
+
+/* conteudo do display: apaga quando a parte eletrica do caminhao esta desligada */
+#c-display {
+    transition: opacity 0.6s ease;
+}
+#c-display.off {
+    opacity: 0;
+}

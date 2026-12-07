@@ -1,0 +1,27 @@
+/* T Dashboard 4 (multimarca) - a cor --brand e trocada pelo dashboard.js
+   conforme a marca do caminhao; painel e barra de teclas seguem essa cor. */
+.dashboard {
+    --brand: #21c7a8;
+    --cl-bg: #030304;
+    --cl-status: #c9d1d9;
+    --k-bar-bg: linear-gradient(#121518, #0a0c0e);
+    --k-bar-border: var(--brand);
+    --k-bar-radius: 22px;
+    --k-label: #aab3bc;
+    --k-backlight: var(--brand);
+    --k-backlight-dim: #22272d;
+    --k-backlight-glow: var(--brand);
+    --k-pb-trim: var(--brand);
+    --k-ss-ring: linear-gradient(150deg, #3a4046 0%, #15181b 50%, #2b3035 100%);
+    --k-ss-led: var(--brand);
+    --k-ss-glow: var(--brand);
+    --k-ss-hold: var(--brand);
+    --k-tr-on: var(--brand);
+    --k-tr-on-glow: var(--brand);
+}
+
+/* elementos do SVG na cor da marca */
+#cl-root .acc-f { fill: var(--brand); transition: fill 0.4s; }
+#cl-root .acc-s { stroke: var(--brand); transition: stroke 0.4s; }
+#cl-root .acc-c { color: var(--brand); }
+#cl-root .acc-stop { stop-color: var(--brand); }

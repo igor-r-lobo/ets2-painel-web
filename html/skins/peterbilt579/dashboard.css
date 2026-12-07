@@ -1,0 +1,15 @@
+/* Peterbilt 579 - tema (variaveis do scripts/cluster-kit.css)
+   Preto com cromado, retroiluminacao ambar e detalhes vermelhos. */
+.dashboard {
+    --cl-bg: #050505;
+    --cl-status: #ffcf8a;
+    --k-bar-bg: linear-gradient(#262626, #141414 45%, #090909);
+    --k-bar-border: #8e8e8e;
+    --k-label: #c9c9c9;
+    --k-label-key-border: #555;
+    --k-backlight: #ffb347;
+    --k-backlight-dim: #3d2a10;
+    --k-backlight-glow: rgba(255, 179, 71, 0.85);
+    --k-pb-trim: #e8261e;
+    --k-tr-on: #ffb347;
+}

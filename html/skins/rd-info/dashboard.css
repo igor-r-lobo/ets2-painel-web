@@ -1,0 +1,23 @@
+/* RenaultDash-Info - tema (variaveis do scripts/cluster-kit.css): grafite e amarelo */
+.dashboard {
+    --cl-bg: #060708;
+    --cl-status: #ffdd55;
+    --k-bar-bg: linear-gradient(#1f2124, #141618 50%, #0c0d0f);
+    --k-bar-border: #ffcc00;
+    --k-label: #c7cacd;
+    --k-label-key-border: #6b5a12;
+    --k-label-key: #b9a24a;
+    --k-backlight: #ffcc00;
+    --k-backlight-dim: #3d3200;
+    --k-backlight-glow: rgba(255, 204, 0, 0.85);
+    --k-pb-trim: #ffcc00;
+    --k-ss-led: repeating-linear-gradient(90deg, #ffe066 0 3px, #ffcc00 3px 5px);
+    --k-ss-glow: rgba(255, 204, 0, 0.8);
+    --k-ss-hold: #ffcc00;
+    --k-tr-on: #ffcc00;
+    --k-tr-on-glow: rgba(255, 204, 0, 0.8);
+}
+
+/* barra de rotacao em segmentos */
+.seg { opacity: 0.15; }
+.seg.on { opacity: 1; }

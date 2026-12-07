@@ -1,0 +1,18 @@
+/* Mercedes-Benz Atego MP4 - tema (variaveis do scripts/cluster-kit.css)
+   Cromado claro, retroiluminacao branca e LED laranja. */
+.dashboard {
+    --cl-bg: #050506;
+    --cl-status: #dfe4e8;
+    --k-bar-bg: linear-gradient(#2a2d31, #141517 45%, #0a0a0b);
+    --k-bar-border: #5f666c;
+    --k-label: #c2c8ce;
+    --k-backlight: #f2f5f8;
+    --k-backlight-dim: #33373b;
+    --k-backlight-glow: rgba(242, 245, 248, 0.8);
+    --k-pb-trim: #e8ecef;
+    --k-ss-led: repeating-linear-gradient(90deg, #ff8a2a 0 3px, #ff6a10 3px 5px);
+    --k-ss-glow: rgba(255, 106, 16, 0.75);
+    --k-ss-hold: #ff6a10;
+    --k-tr-on: #ff8a2a;
+    --k-tr-on-glow: rgba(255, 106, 16, 0.8);
+}

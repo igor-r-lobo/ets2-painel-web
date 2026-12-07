@@ -1,0 +1,9 @@
+{
+    "config": {
+        "name": "man-tgx-mph",
+        "title": "MAN TGX Dashboard / MPH",
+        "author": "Klauzzy & Nino Scholz (redesenho SVG: ETS2 Painel Web)",
+        "width": -1,
+        "height": -1
+    }
+}

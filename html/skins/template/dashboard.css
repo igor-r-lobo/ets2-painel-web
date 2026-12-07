@@ -1,0 +1,13 @@
+/* TEMPLATE - tema da skin.
+   Redefina aqui as variaveis do scripts/cluster-kit.css (lista completa com os
+   valores padrao no inicio daquele arquivo). Exemplos: */
+.dashboard {
+    --cl-bg: #05070a;                          /* fundo da pagina */
+    --k-backlight: #9d85ff;                    /* retroiluminacao do limpador */
+    --k-backlight-dim: #2a2347;
+    --k-backlight-glow: rgba(157, 133, 255, 0.8);
+    --k-ss-led: #9d85ff;                       /* LED do start/stop */
+    --k-ss-glow: rgba(157, 133, 255, 0.8);
+    --k-ss-hold: #7c5cff;
+    --k-tr-on: #9d85ff;                        /* texto "ON" da carreta */
+}

@@ -1,0 +1,9 @@
+{
+    "config": {
+        "name": "rd-info",
+        "title": "RenaultDash-Info",
+        "author": "Argiano (redesenho SVG: ETS2 Painel Web)",
+        "width": -1,
+        "height": -1
+    }
+}

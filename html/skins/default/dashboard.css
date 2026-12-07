@@ -1,0 +1,17 @@
+/* Generic Dashboard - tema da barra de teclas (variaveis do scripts/cluster-kit.css) */
+.dashboard {
+    --cl-bg: #05080b;
+    --cl-status: #9fb3c6;
+    --k-bar-bg: linear-gradient(#141b23, #0b1016);
+    --k-bar-border: #26323f;
+    --k-label: #8fa3b6;
+    --k-backlight: #29b6f6;
+    --k-backlight-dim: #0f3346;
+    --k-backlight-glow: rgba(41, 182, 246, 0.8);
+    --k-ss-led: repeating-linear-gradient(90deg, #4fd0ff 0 3px, #29b6f6 3px 5px);
+    --k-ss-led-off: repeating-linear-gradient(90deg, #12313f 0 3px, #0c2430 3px 5px);
+    --k-ss-glow: rgba(41, 182, 246, 0.75);
+    --k-ss-hold: #29b6f6;
+    --k-tr-on: #4fd0ff;
+    --k-tr-on-glow: rgba(41, 182, 246, 0.8);
+}

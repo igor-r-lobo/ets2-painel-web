@@ -1,0 +1,9 @@
+{
+    "config": {
+        "name": "man-tgx",
+        "title": "MAN TGX Dashboard / KMH",
+        "author": "Klauzzy (redesenho SVG: ETS2 Painel Web)",
+        "width": -1,
+        "height": -1
+    }
+}

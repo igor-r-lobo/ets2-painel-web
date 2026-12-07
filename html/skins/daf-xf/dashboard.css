@@ -1,0 +1,19 @@
+/* DAF XF - tema (variaveis do scripts/cluster-kit.css): azul DAF */
+.dashboard {
+    --cl-bg: #06080b;
+    --cl-status: #9fc3ef;
+    --k-bar-bg: linear-gradient(#1b2433, #0e1420 50%, #080b11);
+    --k-bar-border: #0f4c9c;
+    --k-label: #9fb2c9;
+    --k-label-key-border: #1f4a85;
+    --k-backlight: #5aa9ff;
+    --k-backlight-dim: #0f2a4d;
+    --k-backlight-glow: rgba(90, 169, 255, 0.85);
+    --k-pb-trim: #1f6fd6;
+    --k-ss-led: repeating-linear-gradient(90deg, #8cc4ff 0 3px, #5aa9ff 3px 5px);
+    --k-ss-led-off: repeating-linear-gradient(90deg, #102a48 0 3px, #0a1d33 3px 5px);
+    --k-ss-glow: rgba(90, 169, 255, 0.8);
+    --k-ss-hold: #5aa9ff;
+    --k-tr-on: #8cc4ff;
+    --k-tr-on-glow: rgba(90, 169, 255, 0.85);
+}
