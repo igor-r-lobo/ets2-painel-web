@@ -1,0 +1,13 @@
+{
+  "comentario": "acao -> scancode do teclado padrao (hexadecimal). Altere aqui se mudou os controles no jogo. Somente estas acoes sao aceitas.",
+  "acoes": {
+    "parkbrake": { "scancode": "0x39", "tecla": "Espaco", "descricao": "freio de mao" },
+    "wiperup":   { "scancode": "0x19", "tecla": "P",      "descricao": "liga / aumenta limpador" },
+    "wiperdown": { "scancode": "0x2E", "tecla": "C",      "descricao": "reduz / desliga limpador" },
+    "trailer":   { "scancode": "0x14", "tecla": "T",      "descricao": "acoplar / desacoplar carreta" },
+    "hazard":    { "scancode": "0x21", "tecla": "F",      "descricao": "pisca-alerta" },
+    "startstop": { "scancode": "0x10", "tecla": "Q",      "descricao": "botao Start/Stop (toque)" },
+    "engine":    { "scancode": "0x12", "tecla": "E",      "descricao": "botao Start/Stop (segurar)" },
+    "ok":        { "scancode": "0x1C", "tecla": "Enter",  "descricao": "botao OK" }
+  }
+}
