@@ -3,7 +3,7 @@
 
   Uso (com o jogo aberto, os dois servidores rodando):
     1. Abra o servidor antigo (porta 25555).
-    2. Abra o novo em outra porta:   ETS2-FH6.exe --porta=25560
+    2. Abra o novo em outra porta:   ets2-painel-web.exe --porta=25560
     3. Rode: powershell -File tools\compare-json.ps1
        (com o jogo PAUSADO, para os valores nao mudarem entre as leituras)
 

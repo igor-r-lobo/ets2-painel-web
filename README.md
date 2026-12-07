@@ -11,7 +11,7 @@ Tudo funciona em **uma porta só (25555)** e as skins usam **WebSocket** em vez 
 
 ## Usando (versão pronta)
 
-1. Abra `ETS2-FH6.exe` (não precisa instalar Java, ele já vem junto).
+1. Abra `ets2-painel-web.exe` (não precisa instalar Java, ele já vem junto).
 2. Na primeira vez o programa:
    - instala o plugin de telemetria no ETS2 e no ATS (procura nas bibliotecas da Steam; se não achar, pergunta a pasta — *Cancelar* pula um jogo que você não tem);
    - pede permissão para liberar a porta 25555 no Firewall do Windows (só rede local).
@@ -66,14 +66,14 @@ Requisitos: **JDK 21** (Temurin recomendado). O Maven vem pelo wrapper (`mvnw.cm
 build.bat
 ```
 
-Gera `dist\ETS2-FH6\` com `ETS2-FH6.exe`, Java embutido, `html\`, `config\` e `plugins\`.
+Gera `dist\ets2-painel-web\` com `ets2-painel-web.exe`, Java embutido, `html\`, `config\` e `plugins\`.
 
-Só compilar e testar: `mvnw.cmd test`. Rodar sem empacotar: `mvnw.cmd package` e depois `java -jar target\ets2-fh6.jar` (na pasta do projeto).
+Só compilar e testar: `mvnw.cmd test`. Rodar sem empacotar: `mvnw.cmd package` e depois `java -jar target\ets2-painel-web.jar` (na pasta do projeto).
 
 ### Estrutura
 
 ```
-src/main/java/ets2fh6/
+src/main/java/ets2painelweb/
   App.java                 ponto de entrada
   config/                  app.properties e settings.json
   telemetry/               memória compartilhada (JNA), layout, conversão para JSON

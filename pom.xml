@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>ets2fh6</groupId>
+    <groupId>ets2painelweb</groupId>
     <artifactId>ets2-painel-web</artifactId>
     <version>5.0.0</version>
     <name>ets2-painel-web</name>
@@ -18,7 +18,7 @@
         <jackson.version>2.17.2</jackson.version>
         <jna.version>5.14.0</jna.version>
         <junit.version>5.10.3</junit.version>
-        <main.class>ets2fh6.App</main.class>
+        <main.class>ets2painelweb.App</main.class>
     </properties>
 
     <dependencies>
@@ -58,7 +58,7 @@
     </dependencies>
 
     <build>
-        <finalName>ets2-fh6</finalName>
+        <finalName>ets2-painel-web</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
