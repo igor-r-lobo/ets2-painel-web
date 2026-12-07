@@ -1,0 +1,106 @@
+package ets2painelweb.keys;
+
+import ets2painelweb.config.AppConfig;
+import ets2painelweb.telemetry.RunningGameDetector;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+public final class GameKeyPressService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(GameKeyPressService.class);
+    private static final Set<String> GAME_PROCESS_NAMES =
+            Set.of(RunningGameDetector.ETS2_PROCESS, RunningGameDetector.ATS_PROCESS);
+    private static final DateTimeFormatter HHMMSS = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    public enum Result {
+        OK(200, "ok"),
+        FORBIDDEN(403, "fora da rede local"),
+        UNKNOWN_ACTION(404, "acao desconhecida"),
+        GAME_NOT_FOCUSED(409, "jogo nao esta em primeiro plano");
+
+        public final int httpStatus;
+        public final String message;
+
+        Result(int httpStatus, String message) {
+            this.httpStatus = httpStatus;
+            this.message = message;
+        }
+    }
+
+    private final KeyActionWhitelist whitelist;
+    private final KeySender sender;
+    private final boolean onlyLocalNetwork;
+    private final boolean sendToAnyWindow;
+    private final int holdMs;
+    private final int pauseAfterReleaseMs;
+    private final List<Consumer<String>> keyPressLogListeners = new CopyOnWriteArrayList<>();
+
+    public GameKeyPressService(KeyActionWhitelist whitelist, KeySender sender, boolean onlyLocalNetwork,
+                               boolean sendToAnyWindow, int holdMs, int pauseAfterReleaseMs) {
+        this.whitelist = whitelist;
+        this.sender = sender;
+        this.onlyLocalNetwork = onlyLocalNetwork;
+        this.sendToAnyWindow = sendToAnyWindow;
+        this.holdMs = holdMs;
+        this.pauseAfterReleaseMs = pauseAfterReleaseMs;
+    }
+
+    public GameKeyPressService(KeyActionWhitelist whitelist, KeySender sender, AppConfig config) {
+        this(whitelist, sender, config.keysLanOnly(), config.keysAnyWindow(), config.keyPressMs(), config.keyReleaseMs());
+    }
+
+    public void addKeyPressLogListener(Consumer<String> listener) {
+        keyPressLogListeners.add(listener);
+    }
+
+    public boolean isFromAllowedNetwork(String remoteIp) {
+        return !onlyLocalNetwork || LocalNetworkAddresses.isLocalNetwork(remoteIp);
+    }
+
+    public boolean isGameWindowInForeground() {
+        String processName = sender.foregroundProcessNameLowercaseWithoutExe();
+        return processName != null && GAME_PROCESS_NAMES.contains(processName);
+    }
+
+    public boolean sendsToAnyWindow() {
+        return sendToAnyWindow;
+    }
+
+    public KeyActionWhitelist whitelist() {
+        return whitelist;
+    }
+
+    public Result pressIfAllowed(String actionName, String remoteIp) {
+        if (!isFromAllowedNetwork(remoteIp)) {
+            logKeyPress(remoteIp, actionName, "RECUSADO (fora da rede local)");
+            return Result.FORBIDDEN;
+        }
+        var action = whitelist.find(actionName);
+        if (action.isEmpty()) return Result.UNKNOWN_ACTION;
+        if (!sendToAnyWindow && !isGameWindowInForeground()) {
+            logKeyPress(remoteIp, action.get().name(), "IGNORADO (jogo nao esta em primeiro plano)");
+            return Result.GAME_NOT_FOCUSED;
+        }
+        sender.pressAndRelease(action.get().scancode(), holdMs, pauseAfterReleaseMs);
+        logKeyPress(remoteIp, action.get().name() + " [" + action.get().key() + "]", "ok");
+        return Result.OK;
+    }
+
+    private void logKeyPress(String ip, String action, String result) {
+        String line = LocalTime.now().format(HHMMSS) + "  " + ip + "  " + action + "  " + result;
+        LOG.info("tecla: {}", line);
+        for (Consumer<String> listener : keyPressLogListeners) {
+            try {
+                listener.accept(line);
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+}

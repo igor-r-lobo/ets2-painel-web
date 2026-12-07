@@ -1,4 +1,3 @@
-/* RenaultDash-Info - tema (variaveis do scripts/cluster-kit.css): grafite e amarelo */
 .dashboard {
     --cl-bg: #060708;
     --cl-status: #ffdd55;
@@ -18,6 +17,5 @@
     --k-tr-on-glow: rgba(255, 204, 0, 0.8);
 }
 
-/* barra de rotacao em segmentos */
 .seg { opacity: 0.15; }
 .seg.on { opacity: 1; }

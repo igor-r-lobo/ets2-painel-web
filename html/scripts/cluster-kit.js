@@ -1,37 +1,12 @@
-//
-// cluster-kit.js - kit comum das skins do ETS2 Painel Web
-//
-// Extraido da skin volvo-fh6. Cada skin descreve so o desenho (SVG) e como
-// atualiza-lo; o kit cuida do resto:
-//   - utilitarios SVG (polar, arco, texto, mostrador, barras) e icones/luzes-espia;
-//   - ciclo de vida no nucleo (initialize / filter / render);
-//   - layout responsivo do painel + barra de teclas (PC, tablet, celular, iPad);
-//   - barra de teclas (freio de mao, alerta, limpador, carreta, start/stop, OK),
-//     chamando o proprio servidor em /api/keys/... (mesma origem);
-//   - pisca-alerta, hodometro parcial T1, km/h <-> mph automatico no ATS.
-//
-// Uso minimo (veja skins/template/dashboard.js, que e o modelo documentado):
-//
-//   Cluster.create({
-//       width: 1920, height: 720,           // tamanho do desenho (viewBox do SVG)
-//       forceMph: false,                    // true = sempre milhas
-//       build: function (k) { return '...svg...'; },   // desenha (ids "c-xxx")
-//       render: function (k, data) { k.setText('speed', '88'); }  // a cada quadro
-//   });
-//
-// Dentro de build/render, "k" e o contexto da skin: k.el.xxx e o elemento de
-// id "c-xxx", k.mph diz se a unidade atual e milhas, etc.
-//
-
 var Cluster = (function () {
     'use strict';
 
     var K = {};
+    var MILES_PER_KM = 0.621371;
+    var BAR_PER_PSI = 0.0689476;
+    var LEGACY_VOLVO_FH6_TRIP_STORAGE_KEY = 'fh6.tripStart';
+    var PRIMARY_MOUSE_BUTTON = 0;
     var Telemetry = Funbit.Ets.Telemetry;
-
-    // =======================================================================
-    // utilitarios gerais
-    // =======================================================================
 
     K.f = function (n) {
         return (Math.round(n * 10) / 10).toString();
@@ -50,35 +25,31 @@ var Cluster = (function () {
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     };
 
-    // ponto a "r" do centro, no angulo "deg" (0 = para cima, sentido horario)
-    K.polar = function (cx, cy, r, deg) {
+    K.polarFromTopClockwise = function (cx, cy, r, deg) {
         var a = deg * Math.PI / 180;
         return { x: cx + r * Math.sin(a), y: cy - r * Math.cos(a) };
     };
 
     K.arcPath = function (cx, cy, r, a0, a1) {
-        var p0 = K.polar(cx, cy, r, a0), p1 = K.polar(cx, cy, r, a1);
+        var p0 = K.polarFromTopClockwise(cx, cy, r, a0), p1 = K.polarFromTopClockwise(cx, cy, r, a1);
         var large = Math.abs(a1 - a0) > 180 ? 1 : 0;
         var sweep = a1 > a0 ? 1 : 0;
         return 'M' + K.f(p0.x) + ',' + K.f(p0.y) +
             ' A' + r + ',' + r + ' 0 ' + large + ',' + sweep + ' ' + K.f(p1.x) + ',' + K.f(p1.y);
     };
 
-    // "0001-01-01T03:01:40Z" -> minutos totais (usado para tempos restantes)
-    K.isoToMinutes = function (iso) {
+    K.gameDateToTotalMinutes = function (iso) {
         var m = /(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+)/.exec(iso || '');
         if (!m) return null;
         return (parseInt(m[3], 10) - 1) * 1440 + parseInt(m[4], 10) * 60 + parseInt(m[5], 10);
     };
 
-    // "0001-01-08T21:09:00Z" -> "21:09"
-    K.isoToClock = function (iso) {
+    K.gameDateToClockHHMM = function (iso) {
         var m = /T(\d+):(\d+)/.exec(iso || '');
         return m ? m[1] + ':' + m[2] : '--:--';
     };
 
-    // "0001-01-08T21:09:00Z" -> 0..6 (dia da semana do jogo, 0 = domingo)
-    K.isoToWeekday = function (iso) {
+    K.gameDateToWeekdaySundayZero = function (iso) {
         var m = /(\d+)-(\d+)-(\d+)T/.exec(iso || '');
         return m ? (parseInt(m[3], 10)) % 7 : null;
     };
@@ -87,10 +58,6 @@ var Cluster = (function () {
         if (min === null || min < 0) return '--:--';
         return Math.floor(min / 60) + ':' + K.pad2(min % 60);
     };
-
-    // =======================================================================
-    // icones (desenhados em torno de 0,0, ~44px). "c" = cor (aceita currentColor)
-    // =======================================================================
 
     K.icons = {
         blinkerL: function (c) {
@@ -249,14 +216,12 @@ var Cluster = (function () {
             (scale ? ' scale(' + scale + ')' : '') + '">' + K.icons[name](color) + '</g>';
     };
 
-    // luz-espia: invisivel quando apagada (classe "dim" = fica levemente visivel)
-    K.tt = function (name, x, y, color, id, scale, cls) {
+    K.warningLight = function (name, x, y, color, id, scale, cls) {
         return '<g id="' + id + '" class="tt' + (cls ? ' ' + cls : '') + '" transform="translate(' + x + ',' + y + ')' +
             (scale ? ' scale(' + scale + ')' : '') + '">' + K.icons[name](color) + '</g>';
     };
 
-    // filtros comuns (o icone "hazard" usa #f-glow)
-    K.commonDefs = function () {
+    K.sharedSvgFilterDefs = function () {
         return '<defs>' +
             '<filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%">' +
             '<feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
@@ -265,16 +230,6 @@ var Cluster = (function () {
             '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.7"/></filter>' +
             '</defs>';
     };
-
-    // =======================================================================
-    // pisca-alerta
-    //
-    // O jogo nao informa o pisca-alerta diretamente e os campos blinker*Active
-    // refletem so a alavanca de seta (ficam falsos com o alerta ligado). Por
-    // isso: alerta = as duas setas acesas AO MESMO TEMPO. Como as setas apagam
-    // a cada ciclo, o estado "ativo" e mantido por ~1,2 s depois da ultima vez
-    // que as duas acenderam juntas.
-    // =======================================================================
 
     K.hzSeen = 0;
     K.hazard = function (data) {
@@ -286,10 +241,6 @@ var Cluster = (function () {
         var active = !!K.hzSeen && now - K.hzSeen < 1200;
         return { active: active, lit: active && both };
     };
-
-    // =======================================================================
-    // contexto da skin ("k" em build/render)
-    // =======================================================================
 
     function Ctx(def) {
         this.def = def;
@@ -306,13 +257,13 @@ var Cluster = (function () {
     }
     K.Ctx = Ctx;
 
-    // atalhos para os utilitarios estaticos
-    ['f', 'pad2', 'clamp', 'esc', 'polar', 'arcPath', 'isoToMinutes', 'isoToClock', 'minutesToHM', 'icon', 'tt', 'icons']
-        .forEach(function (n) { Ctx.prototype[n] = K[n]; });
+    var STATIC_HELPERS_EXPOSED_ON_SKIN_CONTEXT = ['f', 'pad2', 'clamp', 'esc', 'polarFromTopClockwise', 'arcPath',
+        'gameDateToTotalMinutes', 'gameDateToClockHHMM', 'minutesToHM', 'icon', 'warningLight', 'icons'];
+    STATIC_HELPERS_EXPOSED_ON_SKIN_CONTEXT.forEach(function (n) { Ctx.prototype[n] = K[n]; });
 
     Ctx.prototype.setUnits = function () {
         var mph = this.mph;
-        this.kv = mph ? 0.621371 : 1;      // km -> mi
+        this.kmToCurrentUnit = mph ? MILES_PER_KM : 1;
         this.u = {
             speed: mph ? 'mph' : 'km/h',
             dist: mph ? 'mi' : 'km',
@@ -325,7 +276,6 @@ var Cluster = (function () {
         };
     };
 
-    // ---- atualizacao do DOM so quando o valor muda ----
     Ctx.prototype.setText = function (key, value) {
         var e = this.el[key];
         if (!e) return;
@@ -360,9 +310,6 @@ var Cluster = (function () {
         }
     };
 
-    // ---- desenho ----
-
-    // texto: o = { id, size, fill, anchor, weight, family, ls (letter-spacing), cls, style }
     Ctx.prototype.text = function (x, y, txt, o) {
         o = o || {};
         return '<text' + (o.id ? ' id="' + o.id + '"' : '') + (o.cls ? ' class="' + o.cls + '"' : '') +
@@ -376,14 +323,6 @@ var Cluster = (function () {
             ' fill="' + (o.fill || '#fff') + '">' + (txt === undefined ? '' : txt) + '</text>';
     };
 
-    // Mostrador circular com ponteiro.
-    //  o = { id, cx, cy, r, min, max, a0, a1 (graus, 0 = topo),
-    //        major, minor (passo das marcas), label (passo dos numeros), labelR, labelSize,
-    //        labelColor, majorColor, minorColor, majorLen, minorLen, majorW, minorW,
-    //        fmt(v) -> texto do numero, family, labelWeight, cls (classe das marcas/numeros),
-    //        zones: [{ from, to, color, w, r }],
-    //        needle: { color, len, tail, w, tip, hub, hubColor, hubStroke, glow, seg: [r0, r1] } }
-    //  O ponteiro e o grupo "c-<id>N"; mova com k.setDial(id, valor).
     Ctx.prototype.dial = function (o) {
         var s = [], i, p, q, a, v;
         var cx = o.cx, cy = o.cy, r = o.r, span = o.max - o.min;
@@ -401,8 +340,8 @@ var Cluster = (function () {
             for (v = o.min, i = 0; v <= o.max + eps; v = o.min + (++i) * step) {
                 var major = o.major && Math.abs(((v - o.min) / o.major) - Math.round((v - o.min) / o.major)) < 1e-6;
                 a = ang(v);
-                p = K.polar(cx, cy, r - (major ? (o.majorLen || 26) : (o.minorLen || 14)), a);
-                q = K.polar(cx, cy, r, a);
+                p = K.polarFromTopClockwise(cx, cy, r - (major ? (o.majorLen || 26) : (o.minorLen || 14)), a);
+                q = K.polarFromTopClockwise(cx, cy, r, a);
                 s.push('<line' + cls + ' x1="' + K.f(p.x) + '" y1="' + K.f(p.y) + '" x2="' + K.f(q.x) + '" y2="' + K.f(q.y) +
                     '" stroke="' + (major ? (o.majorColor || '#fff') : (o.minorColor || o.majorColor || '#aaa')) +
                     '" stroke-width="' + (major ? (o.majorW || 4) : (o.minorW || 2)) + '"/>');
@@ -412,7 +351,7 @@ var Cluster = (function () {
             var lr = o.labelR || r - (o.majorLen || 26) - (o.labelSize || 30) * 0.9;
             for (v = o.min, i = 0; v <= o.max + eps; v = o.min + (++i) * o.label) {
                 a = ang(v);
-                p = K.polar(cx, cy, lr, a);
+                p = K.polarFromTopClockwise(cx, cy, lr, a);
                 s.push('<text' + cls + ' x="' + K.f(p.x) + '" y="' + K.f(p.y + (o.labelSize || 30) * 0.36) + '" text-anchor="middle" font-size="' + (o.labelSize || 30) + '"' +
                     (o.family ? ' font-family="' + o.family + '"' : '') + (o.labelWeight ? ' font-weight="' + o.labelWeight + '"' : '') +
                     ' fill="' + (o.labelColor || '#fff') + '">' + (o.fmt ? o.fmt(v) : Math.round(v)) + '</text>');
@@ -422,7 +361,6 @@ var Cluster = (function () {
         return s.join('');
     };
 
-    // ponteiro apontando para cima, girado para o angulo "a0"
     Ctx.prototype.needle = function (id, cx, cy, a0, n) {
         var s = '<g id="c-' + id + 'N" transform="rotate(' + a0 + ' ' + cx + ' ' + cy + ')">';
         var col = n.color || '#ff3b1f';
@@ -456,7 +394,6 @@ var Cluster = (function () {
         this.setAttr(id + 'N', 'transform', 'rotate(' + this.dialAngle(id, value).toFixed(2) + ' ' + d.cx + ' ' + d.cy + ')');
     };
 
-    // barra em arco: o = { id, cx, cy, r, a0, a1, w, color, bg, cap }
     Ctx.prototype.arcBar = function (o) {
         var d = K.arcPath(o.cx, o.cy, o.r, o.a0, o.a1);
         return (o.bg ? '<path d="' + d + '" fill="none" stroke="' + o.bg + '" stroke-width="' + (o.w || 12) + '"' + (o.cap ? ' stroke-linecap="' + o.cap + '"' : '') + '/>' : '') +
@@ -468,7 +405,6 @@ var Cluster = (function () {
         this.setAttr(id, 'stroke-dasharray', (K.clamp(frac || 0, 0, 1) * 100).toFixed(1) + ' 100');
     };
 
-    // barra reta: o = { id, x, y, w, h, color, bg, rx, vertical }
     Ctx.prototype.bar = function (o) {
         this.bars[o.id] = o;
         var rx = o.rx === undefined ? 0 : o.rx;
@@ -490,24 +426,21 @@ var Cluster = (function () {
         }
     };
 
-    // ---- valores ja convertidos para a unidade atual ----
-    Ctx.prototype.speed = function (t) { return Math.abs((t && t.speed) || 0) * this.kv; };
+    Ctx.prototype.speed = function (t) { return Math.abs((t && t.speed) || 0) * this.kmToCurrentUnit; };
     Ctx.prototype.temp = function (c) { c = c || 0; return this.mph ? c * 9 / 5 + 32 : c; };
     Ctx.prototype.vol = function (l) { l = l || 0; return this.mph ? l * 0.264172 : l; };
-    Ctx.prototype.dist = function (km) { return (km || 0) * this.kv; };
-    Ctx.prototype.press = function (psi) { psi = psi || 0; return this.mph ? psi : psi * 0.0689476; };   // ar: o jogo informa em psi
+    Ctx.prototype.dist = function (km) { return (km || 0) * this.kmToCurrentUnit; };
+    Ctx.prototype.press = function (psiFromGame) { psiFromGame = psiFromGame || 0; return this.mph ? psiFromGame : psiFromGame * BAR_PER_PSI; };
 
-    // consumo medio: l/100km ou mpg (texto, "--" sem dado)
-    Ctx.prototype.consumption = function (t) {
+    Ctx.prototype.averageConsumptionText = function (t) {
         var lpkm = (t && t.fuelAverageConsumption) || 0;
         if (lpkm <= 0) return '--';
         return this.mph ? (2.35215 / lpkm).toFixed(1) : (lpkm * 100).toFixed(1);
     };
 
-    // autonomia em km/mi (null sem dado)
-    Ctx.prototype.range = function (t) {
+    Ctx.prototype.fuelRangeOrNull = function (t) {
         var lpkm = (t && t.fuelAverageConsumption) || 0;
-        return lpkm > 0 ? (t.fuel || 0) / lpkm * this.kv : null;
+        return lpkm > 0 ? (t.fuel || 0) / lpkm * this.kmToCurrentUnit : null;
     };
 
     Ctx.prototype.fuelFrac = function (t) {
@@ -518,8 +451,7 @@ var Cluster = (function () {
         return t && t.adblueCapacity > 0 ? K.clamp(t.adblue / t.adblueCapacity, 0, 1) : 0;
     };
 
-    // marcha: { mode: 'A'|'M'|'', num: 'N'|'12'|'R1', text: 'A12' }
-    Ctx.prototype.gear = function (t) {
+    Ctx.prototype.gearDisplay = function (t) {
         t = t || {};
         var g = Math.round(t.displayedGear || 0);
         var sh = t.shifterType || '';
@@ -528,23 +460,18 @@ var Cluster = (function () {
         return { mode: mode, num: num, text: mode + num, value: g };
     };
 
-    // distancia da rota (metros) -> texto na unidade atual
-    Ctx.prototype.distText = function (meters) {
-        var d = (meters || 0) / 1000 * this.kv;
+    Ctx.prototype.routeDistanceText = function (meters) {
+        var d = (meters || 0) / 1000 * this.kmToCurrentUnit;
         return d > 0 ? (d < 10 ? d.toFixed(1) : String(Math.round(d))) : '--';
     };
 
-    // dinheiro do jogo (euro no ETS2, dolar no ATS)
-    Ctx.prototype.money = function (v) {
+    Ctx.prototype.gameCurrencyText = function (v) {
         v = Math.round(v || 0);
         var s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         return (this.mph ? '$ ' : '€ ') + (v < 0 ? '-' : '') + s;
     };
 
-    // Liga/desliga as luzes-espia padrao que existirem no desenho, pelos ids:
-    //   blinkL blinkR hazard park low high beacon pbrake air oil water batt
-    //   fuelWarn adblueWarn ret (+ retLevel) mbrake cruiseOn wipersOn trailerOn engineOn
-    Ctx.prototype.updateLights = function (data) {
+    Ctx.prototype.updateStandardWarningLights = function (data) {
         var t = data.truck || {};
         var ret = Math.round(t.retarderBrake || 0);
         this.toggle('blinkL', t.blinkerLeftOn);
@@ -572,41 +499,35 @@ var Cluster = (function () {
 
     K.weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-    // Preenche os textos padrao que existirem no desenho (ids "c-<nome>"):
-    //   speedVal gearText gearMode gearNum odo tripVal clock weekday rest eta jobLeft
-    //   deadline dist cruise temp oilTemp fuelPct fuelAmount avg range adbluePct
-    //   limitVal (+ grupo "limit" aparece so com limite) airVal voltVal oilPress
-    //   jobFrom jobTo cargoName income truckName
-    // e liga as luzes-espia padrao (updateLights). Mostradores e barras ficam com a skin.
-    Ctx.prototype.updateCommon = function (data) {
+    Ctx.prototype.fillStandardTextsAndWarningLights = function (data) {
         var t = data.truck || {}, nav = data.navigation || {}, x = data.derived || {}, job = data.job || {};
-        var kv = this.kv, el = this.el, g;
+        var kmToUnit = this.kmToCurrentUnit, el = this.el, g;
         if (el.speedVal) this.setText('speedVal', Math.round(this.speed(t)));
         if (el.gearText || el.gearNum || el.gearMode) {
-            g = this.gear(t);
+            g = this.gearDisplay(t);
             this.setText('gearText', g.text);
             this.setText('gearNum', g.num);
             this.setText('gearMode', g.mode);
         }
-        this.setText('odo', Math.floor((t.odometer || 0) * kv));
-        this.setText('tripVal', ((x.trip || 0) * kv).toFixed(1));
+        this.setText('odo', Math.floor((t.odometer || 0) * kmToUnit));
+        this.setText('tripVal', ((x.trip || 0) * kmToUnit).toFixed(1));
         this.setText('clock', x.clock || '--:--');
         if (el.weekday) this.setText('weekday', x.weekday === null || x.weekday === undefined ? '' : K.weekdays[x.weekday]);
         this.setText('rest', x.rest || '--:--');
         this.setText('eta', x.eta || '--:--');
         this.setText('jobLeft', x.jobLeft || '--:--');
         this.setText('deadline', x.deadline || '--:--');
-        this.setText('dist', this.distText(nav.estimatedDistance));
-        this.setText('cruise', t.cruiseControlOn ? Math.round((t.cruiseControlSpeed || 0) * kv) : '--');
+        this.setText('dist', this.routeDistanceText(nav.estimatedDistance));
+        this.setText('cruise', t.cruiseControlOn ? Math.round((t.cruiseControlSpeed || 0) * kmToUnit) : '--');
         this.setText('temp', Math.round(this.temp(t.waterTemperature)));
         this.setText('oilTemp', Math.round(this.temp(t.oilTemperature)));
         this.setText('fuelPct', t.fuelCapacity > 0 ? Math.round(this.fuelFrac(t) * 100) + '%' : '--%');
         this.setText('fuelAmount', Math.round(this.vol(t.fuel)));
-        this.setText('avg', this.consumption(t));
-        var r = this.range(t);
+        this.setText('avg', this.averageConsumptionText(t));
+        var r = this.fuelRangeOrNull(t);
         this.setText('range', r !== null ? Math.round(r) : '--');
         this.setText('adbluePct', t.adblueCapacity > 0 ? Math.round(this.adblueFrac(t) * 100) + '%' : '--%');
-        var limit = Math.round((nav.speedLimit || 0) * kv);
+        var limit = Math.round((nav.speedLimit || 0) * kmToUnit);
         this.toggle('limit', limit > 0);
         if (limit > 0) this.setText('limitVal', limit);
         var air = this.press(t.airPressure);
@@ -618,11 +539,11 @@ var Cluster = (function () {
             var has = !!job.destinationCity;
             this.setText('jobFrom', has ? job.sourceCity + (job.sourceCompany ? ' · ' + job.sourceCompany : '') : 'Sem carga');
             this.setText('jobTo', has ? job.destinationCity + (job.destinationCompany ? ' · ' + job.destinationCompany : '') : '—');
-            this.setText('income', has ? this.money(job.income) : '—');
+            this.setText('income', has ? this.gameCurrencyText(job.income) : '—');
         }
         if (el.cargoName) this.setText('cargoName', K.cargoName(data) || '—');
         if (el.truckName) this.setText('truckName', ((t.make || '') + ' ' + (t.model || '')).trim() || '—');
-        this.updateLights(data);
+        this.updateStandardWarningLights(data);
     };
 
     K.cargoName = function (data) {
@@ -635,13 +556,8 @@ var Cluster = (function () {
         return !!g.connected && !!((data.trailer1 && data.trailer1.attached) || (data.trailer && data.trailer.attached));
     };
 
-    // =======================================================================
-    // ciclo de vida (ligado ao nucleo dashboard-core.js)
-    // =======================================================================
-
     K.overrides = null;
 
-    // Registra a skin. Chamado uma vez no dashboard.js da skin.
     K.create = function (def) {
         var o = K.overrides || {};
         for (var n in o) {
@@ -658,9 +574,7 @@ var Cluster = (function () {
         return ctx;
     };
 
-    // Variante fina de outra skin: carrega o dashboard.js da skin "base" com
-    // opcoes trocadas (ex.: Cluster.use('default', { forceMph: true })).
-    K.use = function (base, overrides) {
+    K.useBaseSkinWithOverrides = function (base, overrides) {
         K.overrides = overrides || {};
         $.ajax({
             url: Telemetry.Configuration.getInstance().getSkinResourceUrl({ name: base }, 'dashboard.js'),
@@ -675,8 +589,6 @@ var Cluster = (function () {
         ctx.mph = !!ctx.def.forceMph;
         ctx.setUnits();
 
-        // O Safari do iPad abre sites em "modo computador" (layout de 980px) quando a
-        // meta viewport nao diz width=device-width; isso cortava o painel no iPad.
         var vp = document.querySelector('meta[name=viewport]');
         if (!vp) {
             vp = document.createElement('meta');
@@ -691,45 +603,36 @@ var Cluster = (function () {
         K.layout(ctx);
         if (ctx.def.init) ctx.def.init(ctx, skinConfig);
 
-        // refaz o layout ao girar o aparelho / redimensionar a janela
-        // (no iOS a altura util so se acerta um pouco depois da rotacao)
-        var relayout = function () {
+        var relayoutAfterRotateOrResize = function () {
             if (K.layoutRaf) return;
             K.layoutRaf = setTimeout(function () {
                 K.layoutRaf = 0;
                 K.layout(ctx);
             }, 30);
         };
-        // skins de tamanho fixo eram recarregadas pelo nucleo a cada resize; as do
-        // kit se reajustam sozinhas, entao esses handlers sao removidos
         $(window).off('resize orientationchange');
         $(window).on('resize orientationchange', function () {
-            relayout();
-            setTimeout(relayout, 350);
+            relayoutAfterRotateOrResize();
+            setTimeout(relayoutAfterRotateOrResize, 350);
         });
-        if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);
-        // garantia: eventos de resize no Safari (rotacao, barras, Split View) nem
-        // sempre chegam; confere o tamanho real da area a cada meio segundo
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', relayoutAfterRotateOrResize);
         setInterval(function () {
             var d = document.querySelector('.dashboard'), L = K.layoutInfo;
-            if (d && (!L || d.clientWidth !== L.w || d.clientHeight !== L.h)) relayout();
+            if (d && (!L || d.clientWidth !== L.w || d.clientHeight !== L.h)) relayoutAfterRotateOrResize();
         }, 500);
 
-        // voltar ao menu com um toque no painel (exceto no hodometro parcial);
-        // toques na barra de botoes nao voltam ao menu
         $('#cl-cluster').on('click', function () {
             window.history.back();
         });
     };
 
-    // (re)desenha o SVG; chamado de novo se as unidades mudarem (ETS2 <-> ATS)
     K.rebuild = function (ctx) {
         var root = document.getElementById('cl-root');
         if (!root) return;
         ctx.dials = {};
         ctx.bars = {};
         root.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + ctx.W + ' ' + ctx.H + '" width="' + ctx.W + '" height="' + ctx.H + '">' +
-            K.commonDefs() + ctx.def.build(ctx) + '</svg>';
+            K.sharedSvgFilterDefs() + ctx.def.build(ctx) + '</svg>';
         ctx.svg = root.firstChild;
         ctx.el = {};
         ctx.last = {};
@@ -737,7 +640,6 @@ var Cluster = (function () {
         for (var i = 0; i < all.length; i++) {
             ctx.el[all[i].id.replace(/^c-/, '')] = all[i];
         }
-        // toque no T1 (elemento com classe "cl-trip-reset") zera o parcial
         $(root).find('.cl-trip-reset').on('click', function (e) {
             e.stopPropagation();
             K.tripReset = true;
@@ -745,22 +647,17 @@ var Cluster = (function () {
         if (ctx.def.afterBuild) ctx.def.afterBuild(ctx);
     };
 
-    // hodometro parcial (T1), guardado no navegador e comum a todas as skins
     K.tripKey = 'cl.tripStart';
     K.readTrip = function () {
         var v = NaN;
         try {
             v = parseFloat(localStorage.getItem(K.tripKey));
-            if (isNaN(v)) v = parseFloat(localStorage.getItem('fh6.tripStart'));   // valor da volvo-fh6 antiga
+            if (isNaN(v)) v = parseFloat(localStorage.getItem(LEGACY_VOLVO_FH6_TRIP_STORAGE_KEY));
         } catch (e) { v = K.tripStart; }
         return isNaN(v) ? K.tripStart : v;
     };
 
     K.filter = function (ctx, data) {
-        // Este filtro so prepara textos (antes de o nucleo reformatar as datas).
-        // Os numeros sao lidos no render() ja interpolados pelo nucleo.
-        // (os dados derivados ficam em data.derived: o nucleo procura elementos com
-        //  classe "derived-xxx", que nenhuma skin usa)
         var t = data.truck || {}, g = data.game || {}, nav = data.navigation || {}, job = data.job || {};
         var x = {};
 
@@ -771,16 +668,15 @@ var Cluster = (function () {
             K.rebuild(ctx);
         }
 
-        x.clock = g.connected ? K.isoToClock(g.time) : '--:--';
-        x.weekday = g.connected ? K.isoToWeekday(g.time) : null;
-        x.rest = g.connected ? K.minutesToHM(K.isoToMinutes(g.nextRestStopTime)) : '--:--';
-        var etaMin = K.isoToMinutes(nav.estimatedTime);
+        x.clock = g.connected ? K.gameDateToClockHHMM(g.time) : '--:--';
+        x.weekday = g.connected ? K.gameDateToWeekdaySundayZero(g.time) : null;
+        x.rest = g.connected ? K.minutesToHM(K.gameDateToTotalMinutes(g.nextRestStopTime)) : '--:--';
+        var etaMin = K.gameDateToTotalMinutes(nav.estimatedTime);
         x.eta = (nav.estimatedDistance > 0 && etaMin !== null) ? K.minutesToHM(etaMin) : '--:--';
-        var remMin = K.isoToMinutes(job.remainingTime);
+        var remMin = K.gameDateToTotalMinutes(job.remainingTime);
         x.jobLeft = remMin !== null && job.destinationCity ? K.minutesToHM(remMin) : '--:--';
-        x.deadline = job.destinationCity ? K.isoToClock(job.deadlineTime) : '--:--';
+        x.deadline = job.destinationCity ? K.gameDateToClockHHMM(job.deadlineTime) : '--:--';
 
-        // progresso da rota: guarda a maior distancia vista desde o inicio da rota
         var d = nav.estimatedDistance || 0;
         if (d <= 0) {
             ctx.routeMax = 0;
@@ -789,7 +685,6 @@ var Cluster = (function () {
         }
         x.routeProgress = ctx.routeMax > 0 ? Math.max(0, Math.min(1, 1 - d / ctx.routeMax)) : 0;
 
-        // hodometro parcial (T1)
         var odo = t.odometer || 0;
         if (g.connected && odo > 0) {
             var start = K.readTrip();
@@ -814,7 +709,7 @@ var Cluster = (function () {
         if (!ctx.svg) return;
         var t = data.truck || {}, g = data.game || {};
         ctx.on = !!(g.connected && t.electricOn);
-        if (ctx.def.keys !== false) K.keys.update(data);
+        if (ctx.def.keys !== false) K.keys.syncButtonLightsWithGame(data);
         var cls = 'cl-svg' + (ctx.on ? '' : ' cl-off');
         if (ctx.last['@svg'] !== cls) {
             ctx.last['@svg'] = cls;
@@ -823,18 +718,6 @@ var Cluster = (function () {
         ctx.def.render(ctx, data);
     };
 
-    // =======================================================================
-    // layout responsivo
-    //
-    // O painel tem desenho fixo (SVG, escala sem perder nitidez) e os botoes
-    // tem tamanho natural medido no DOM. Testa alguns arranjos e fica com o
-    // que deixa o painel maior:
-    //   stack - painel em cima, botoes embaixo (6 em linha, 3x2 ou 2x3)
-    //   side  - painel a esquerda, botoes a direita (telas muito largas e baixas)
-    // Os botoes nunca ficam menores que um alvo de toque confortavel e crescem
-    // para ocupar o espaco que sobrar.
-    // =======================================================================
-
     K.layout = function (ctx) {
         var dash = document.querySelector('.dashboard');
         var cluster = document.getElementById('cl-cluster');
@@ -842,15 +725,12 @@ var Cluster = (function () {
         var keys = document.getElementById('cl-keys');
         if (!dash || !cluster) return;
 
-        // mede a propria area da skin (.dashboard, position fixed 100%): e o mesmo
-        // sistema de coordenadas usado para posicionar o painel e os botoes.
-        // (visualViewport/innerWidth divergem disso no Safari do iPad em modo computador)
         var W = dash.clientWidth || window.innerWidth;
         var H = dash.clientHeight || window.innerHeight;
         var CW = ctx.W, CH = ctx.H;
-        var m = Math.max(4, Math.round(Math.min(W, H) * 0.02));   // margem da tela
-        var gap = m;                                              // espaco painel/botoes
-        var aw = W - 2 * m, ah = H - 2 * m;
+        var screenMargin = Math.max(4, Math.round(Math.min(W, H) * 0.02));
+        var gapBetweenClusterAndKeys = screenMargin;
+        var aw = W - 2 * screenMargin, ah = H - 2 * screenMargin;
         var r = function (n) { return Math.round(n) + 'px'; };
         var cs = cluster.style;
 
@@ -863,15 +743,12 @@ var Cluster = (function () {
             return;
         }
 
-        // tamanho natural das formas dos botoes
-        var measure = function (form) {
+        var naturalShapeSize = function (form) {
             keys.className = form;
             return { w: keys.offsetWidth, h: keys.offsetHeight };
         };
-        // row = 6 em linha, grid3 = 3x2, grid = 2x3
-        var sz = { row: measure('k-row'), grid3: measure('k-grid3'), grid: measure('k-grid') };
+        var sz = { row: naturalShapeSize('k-row'), grid3: naturalShapeSize('k-grid3'), grid: naturalShapeSize('k-grid') };
 
-        // botao mais alto ~200px de desenho: 0.32 => ~64px na tela
         var cMin = 0.32;
         var cCap = function (s) { return Math.max(s * 1.25 * CW / 1920, 0.6); };
 
@@ -881,20 +758,18 @@ var Cluster = (function () {
             for (i = 0; i < 4; i++) {
                 c = Math.min(c, side ? ah / k.h : aw / k.w);
                 s = side
-                    ? Math.min((aw - gap - k.w * c) / CW, ah / CH)
-                    : Math.min(aw / CW, (ah - gap - k.h * c) / CH);
+                    ? Math.min((aw - gapBetweenClusterAndKeys - k.w * c) / CW, ah / CH)
+                    : Math.min(aw / CW, (ah - gapBetweenClusterAndKeys - k.h * c) / CH);
                 c = Math.max(s * CW / 1920, cMin);
             }
             if (!(s > 0)) return null;
-            // botoes crescem no espaco que sobrou
             c = side
-                ? Math.min(cCap(s), ah / k.h, (aw - gap - CW * s) / k.w)
-                : Math.min(cCap(s), aw / k.w, (ah - gap - CH * s) / k.h);
+                ? Math.min(cCap(s), ah / k.h, (aw - gapBetweenClusterAndKeys - CW * s) / k.w)
+                : Math.min(cCap(s), aw / k.w, (ah - gapBetweenClusterAndKeys - CH * s) / k.h);
             if (!(c > 0)) return null;
             return { mode: mode, form: form, k: k, s: s, c: c };
         };
 
-        // em ordem de preferencia (empate fica com o primeiro)
         var best = null, p, i, modes = [
             ['stack', 'row'], ['stack', 'grid3'], ['stack', 'grid'],
             ['side', 'grid'], ['side', 'grid3']
@@ -913,12 +788,12 @@ var Cluster = (function () {
         var cw = CW * s, ch = CH * s, kw = k.w * c, kh = k.h * c;
         var cx, cy, kx, ky;
         if (best.mode === 'side') {
-            var tw = cw + gap + kw;
-            cx = (W - tw) / 2; kx = cx + cw + gap;
+            var tw = cw + gapBetweenClusterAndKeys + kw;
+            cx = (W - tw) / 2; kx = cx + cw + gapBetweenClusterAndKeys;
             cy = (H - ch) / 2; ky = (H - kh) / 2;
         } else {
-            var th = ch + gap + kh;
-            cy = (H - th) / 2; ky = cy + ch + gap;
+            var th = ch + gapBetweenClusterAndKeys + kh;
+            cy = (H - th) / 2; ky = cy + ch + gapBetweenClusterAndKeys;
             cx = (W - cw) / 2; kx = (W - kw) / 2;
         }
 
@@ -935,21 +810,9 @@ var Cluster = (function () {
         K.layoutInfo = { w: W, h: H, mode: best.mode + '/' + best.form, s: s, c: c };
     };
 
-    // =======================================================================
-    // BOTOES (abaixo do painel): start/stop, freio de mao, pisca-alerta,
-    // limpador, carreta e OK
-    //
-    // O navegador nao consegue apertar teclas no PC. Os botoes chamam o proprio
-    // servidor (ets2-painel-web.exe, mesma origem desta pagina), que simula a
-    // tecla no PC do jogo (teclas configuradas em config/keys.json):
-    //   start/stop -> Q (segurar: E)   freio de mao -> Espaco   pisca-alerta -> F
-    //   limpador + -> P   limpador - -> C   carreta -> T   OK -> Enter
-    // Cores e acabamento vem de variaveis CSS (--k-*) definidas pela skin.
-    // =======================================================================
-
     var KEYS = {
-        wiperMax: 3,      // velocidades do limpador
-        wiper: 0,         // velocidade atual (0 = desligado), controlada pela skin
+        wiperSpeedCount: 3,
+        wiper: 0,
         lastWiperPress: 0,
         busy: {},
         state: {}
@@ -966,7 +829,7 @@ var Cluster = (function () {
 
     KEYS.build = function (ctx) {
         var opt = ctx.def.keys || {};
-        if (opt.wiperMax) KEYS.wiperMax = opt.wiperMax;
+        if (opt.wiperSpeedCount) KEYS.wiperSpeedCount = opt.wiperSpeedCount;
         var C = 'currentColor';
 
         var wiperIcon = KEYS.svg('-32 -30 64 56',
@@ -1069,9 +932,6 @@ var Cluster = (function () {
         setInterval(KEYS.ping, 5000);
     };
 
-    // Start/Stop: toque rapido -> Q ("startstop"); segurar -> E ("engine").
-    // A tecla E e enviada assim que o tempo de segurar e atingido (sem esperar
-    // soltar), e ao soltar depois disso nada mais e enviado.
     KEYS.holdMs = 700;
 
     KEYS.bindStartStop = function () {
@@ -1079,7 +939,7 @@ var Cluster = (function () {
         var timer = 0, down = false, held = false;
 
         var start = function (e) {
-            if (e.button > 0) return;               // so botao principal do mouse
+            if (e.button > PRIMARY_MOUSE_BUTTON) return;
             e.preventDefault();
             if (down) return;
             down = true; held = false;
@@ -1106,14 +966,15 @@ var Cluster = (function () {
             $el.removeClass('pressing held');
         };
 
-        if (window.PointerEvent) {
+        var browserSupportsPointerEvents = !!window.PointerEvent;
+        if (browserSupportsPointerEvents) {
             el.addEventListener('pointerdown', function (e) {
                 try { el.setPointerCapture(e.pointerId); } catch (x) { }
                 start(e);
             });
             el.addEventListener('pointerup', end);
             el.addEventListener('pointercancel', cancel);
-        } else {                                    // iOS antigo
+        } else {
             el.addEventListener('touchstart', start);
             el.addEventListener('touchend', end);
             el.addEventListener('touchcancel', cancel);
@@ -1162,16 +1023,15 @@ var Cluster = (function () {
     KEYS.press = function (action, $btn) {
         if (KEYS.busy[action]) return;
 
-        // limites do limpador: 3 velocidades para cima, ate desligar para baixo
-        if (action === 'wiperup' && KEYS.wiper >= KEYS.wiperMax) { KEYS.flash($btn, 'limit'); return; }
-        if (action === 'wiperdown' && KEYS.wiper <= 0) { KEYS.flash($btn, 'limit'); return; }
+        if (action === 'wiperup' && KEYS.currentWiperSpeedZeroIsOff >= KEYS.wiperSpeedCount) { KEYS.flash($btn, 'limit'); return; }
+        if (action === 'wiperdown' && KEYS.currentWiperSpeedZeroIsOff <= 0) { KEYS.flash($btn, 'limit'); return; }
 
         KEYS.busy[action] = true;
         $btn.addClass('busy');
         $.ajax({ url: KEYS.baseUrl() + '/' + action, dataType: 'json', timeout: 2500, cache: false })
             .done(function () {
-                if (action === 'wiperup') { KEYS.wiper++; KEYS.lastWiperPress = Date.now(); }
-                if (action === 'wiperdown') { KEYS.wiper--; KEYS.lastWiperPress = Date.now(); }
+                if (action === 'wiperup') { KEYS.currentWiperSpeedZeroIsOff++; KEYS.lastWiperPress = Date.now(); }
+                if (action === 'wiperdown') { KEYS.currentWiperSpeedZeroIsOff--; KEYS.lastWiperPress = Date.now(); }
                 KEYS.ping();
             })
             .fail(function (xhr) {
@@ -1198,23 +1058,18 @@ var Cluster = (function () {
         }
     };
 
-    // chamado a cada quadro: luzes dos botoes seguem o estado real do jogo
-    KEYS.update = function (data) {
+    KEYS.syncButtonLightsWithGame = function (data) {
         var t = data.truck || {}, g = data.game || {};
         var connected = !!g.connected;
 
-        // freio de mao: mesma informacao da luz-espia do painel
         KEYS.set('k-parkbrake', 'on', connected && t.parkBrakeOn);
 
-        // start/stop: LED aceso com o motor ligado
         KEYS.set('k-startstop', 'on', connected && t.engineOn);
 
-        // pisca-alerta: janela pisca junto com as setas
         var hz = K.hazard(data);
         KEYS.set('k-hazard', 'active', hz.active);
         KEYS.set('k-hazard', 'on', hz.lit);
 
-        // carreta acoplada
         var attached = K.trailerAttached(data);
         KEYS.set('k-trailer', 'on', attached);
         if (KEYS.state.trailerText !== attached) {
@@ -1222,17 +1077,15 @@ var Cluster = (function () {
             $('#k-trailer-text').text(attached ? 'ON' : 'OFF');
         }
 
-        // limpador: o jogo so informa ligado/desligado, a velocidade e contada pela skin.
-        // Se o limpador for mudado pelo teclado, a skin se ajusta assim que possivel.
         if (Date.now() - KEYS.lastWiperPress > 2500) {
-            if (!t.wipersOn) KEYS.wiper = 0;
-            else if (KEYS.wiper === 0) KEYS.wiper = 1;
+            if (!t.wipersOn) KEYS.currentWiperSpeedZeroIsOff = 0;
+            else if (KEYS.currentWiperSpeedZeroIsOff === 0) KEYS.currentWiperSpeedZeroIsOff = 1;
         }
-        KEYS.set('k-wiper', 'on', KEYS.wiper > 0);
-        for (var i = 1; i <= KEYS.wiperMax; i++) {
-            if (KEYS.state['led' + i] !== (KEYS.wiper >= i)) {
-                KEYS.state['led' + i] = KEYS.wiper >= i;
-                $('#k-wiper .k-wiper-leds i').eq(i - 1).toggleClass('on', KEYS.wiper >= i);
+        KEYS.set('k-wiper', 'on', KEYS.currentWiperSpeedZeroIsOff > 0);
+        for (var i = 1; i <= KEYS.wiperSpeedCount; i++) {
+            if (KEYS.state['led' + i] !== (KEYS.currentWiperSpeedZeroIsOff >= i)) {
+                KEYS.state['led' + i] = KEYS.currentWiperSpeedZeroIsOff >= i;
+                $('#k-wiper .k-wiper-leds i').eq(i - 1).toggleClass('on', KEYS.currentWiperSpeedZeroIsOff >= i);
             }
         }
     };

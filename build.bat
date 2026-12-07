@@ -1,9 +1,4 @@
 @echo off
-rem ==========================================================================
-rem  Compila, testa e empacota o ETS2 Painel Web com Java embutido.
-rem  Requer JDK 21 (com jpackage) no PATH ou em JAVA_HOME.
-rem  Resultado: dist\ets2-painel-web\ets2-painel-web.exe
-rem ==========================================================================
 setlocal
 cd /d "%~dp0"
 
@@ -40,6 +35,7 @@ if exist dist\ets2-painel-web\config\settings.json del dist\ets2-painel-web\conf
 xcopy /e /i /y /q plugins dist\ets2-painel-web\plugins >nul
 copy /y Ets2TestTelemetry.json dist\ets2-painel-web\ >nul
 copy /y README.md dist\ets2-painel-web\ >nul
+copy /y README.pt-BR.md dist\ets2-painel-web\ >nul
 copy /y LICENSE dist\ets2-painel-web\ >nul
 
 echo [5/5] Gerando zip para download...

@@ -1,5 +1,3 @@
-/* T Dashboard 4 (multimarca) - a cor --brand e trocada pelo dashboard.js
-   conforme a marca do caminhao; painel e barra de teclas seguem essa cor. */
 .dashboard {
     --brand: #21c7a8;
     --cl-bg: #030304;
@@ -20,7 +18,6 @@
     --k-tr-on-glow: var(--brand);
 }
 
-/* elementos do SVG na cor da marca */
 #cl-root .acc-f { fill: var(--brand); transition: fill 0.4s; }
 #cl-root .acc-s { stroke: var(--brand); transition: stroke 0.4s; }
 #cl-root .acc-c { color: var(--brand); }

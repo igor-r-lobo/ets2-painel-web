@@ -16,14 +16,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Gera o icone do programa (tablet com painel e botoes).
- * Desenho em coordenadas 64x64, igual a packaging/app-icon.svg.
- *
- * Uso (na raiz do projeto): java tools\icon-gen\IconGen.java
- * Gera: packaging\app.ico, src\main\resources\app-icon.png, html\images\app-icon.png
- */
 public class IconGen {
+
+    static final double SVG_VIEWBOX_SIZE = 64.0;
 
     static final Color FUNDO = new Color(0x2b2f6b);
     static final Color TELA = new Color(0x0f1230);
@@ -34,32 +29,30 @@ public class IconGen {
     static final Color VERDE = new Color(0x3fc27a);
 
     public static void main(String[] args) throws IOException {
-        Path root = Path.of(args.length > 0 ? args[0] : ".");
+        Path projectRoot = Path.of(args.length > 0 ? args[0] : ".");
 
         int[] tamanhos = {16, 20, 24, 32, 40, 48, 64, 128, 256};
         List<BufferedImage> imagens = new ArrayList<>();
-        for (int s : tamanhos) imagens.add(desenhar(s));
+        for (int s : tamanhos) imagens.add(drawTabletWithDashboardIcon(s));
 
-        Files.write(root.resolve("packaging/app.ico"), ico(imagens));
-        BufferedImage png128 = desenhar(128);
-        ImageIO.write(png128, "png", root.resolve("src/main/resources/app-icon.png").toFile());
-        ImageIO.write(png128, "png", root.resolve("html/images/app-icon.png").toFile());
+        Files.write(projectRoot.resolve("packaging/app.ico"), icoWithBmpBelow256AndPngAt256(imagens));
+        BufferedImage png128 = drawTabletWithDashboardIcon(128);
+        ImageIO.write(png128, "png", projectRoot.resolve("src/main/resources/app-icon.png").toFile());
+        ImageIO.write(png128, "png", projectRoot.resolve("html/images/app-icon.png").toFile());
         System.out.println("Icones gerados.");
     }
 
-    static BufferedImage desenhar(int size) {
+    static BufferedImage drawTabletWithDashboardIcon(int size) {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.scale(size / 64.0, size / 64.0);
+        g.scale(size / SVG_VIEWBOX_SIZE, size / SVG_VIEWBOX_SIZE);
 
-        // fundo arredondado
         g.setColor(FUNDO);
         g.fill(new RoundRectangle2D.Double(2, 2, 60, 60, 28, 28));
 
-        // tablet
         RoundRectangle2D tela = new RoundRectangle2D.Double(10, 18, 44, 28, 10, 10);
         g.setColor(TELA);
         g.fill(tela);
@@ -67,19 +60,19 @@ public class IconGen {
         g.setStroke(new BasicStroke(2.5f));
         g.draw(tela);
 
-        // velocimetro: arco de (17,38) a (33,38), raio 9, passando por cima
-        double cx = 25, cy = 38 - Math.sqrt(81 - 64), r = 9;
-        double ang = Math.toDegrees(Math.atan2(38 - cy, 8));
+        double gaugeRadius = 9, gaugeLeftX = 17, gaugeRightX = 33, gaugeEndsY = 38;
+        double halfChord = (gaugeRightX - gaugeLeftX) / 2;
+        double cx = gaugeLeftX + halfChord;
+        double cy = gaugeEndsY - Math.sqrt(gaugeRadius * gaugeRadius - halfChord * halfChord), r = gaugeRadius;
+        double ang = Math.toDegrees(Math.atan2(gaugeEndsY - cy, halfChord));
         g.setColor(ARCO);
         g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new Arc2D.Double(cx - r, cy - r, 2 * r, 2 * r, -ang, 180 + 2 * ang, Arc2D.OPEN));
 
-        // ponteiro
         g.setColor(Color.WHITE);
         g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new Line2D.Double(25, 36, 29, 29));
 
-        // botoes
         g.setColor(VERMELHO);
         g.fill(new RoundRectangle2D.Double(37, 24, 12, 5, 3, 3));
         g.setColor(AMARELO);
@@ -91,10 +84,9 @@ public class IconGen {
         return img;
     }
 
-    /** ICO com BMP 32 bits nos tamanhos pequenos e PNG no de 256. */
-    static byte[] ico(List<BufferedImage> imagens) throws IOException {
+    static byte[] icoWithBmpBelow256AndPngAt256(List<BufferedImage> imagens) throws IOException {
         List<byte[]> dados = new ArrayList<>();
-        for (BufferedImage img : imagens) dados.add(img.getWidth() >= 256 ? png(img) : dib(img));
+        for (BufferedImage img : imagens) dados.add(img.getWidth() >= 256 ? png(img) : bmp32WithAlphaAndEmptyAndMask(img));
 
         int offset = 6 + 16 * imagens.size();
         int total = offset + dados.stream().mapToInt(d -> d.length).sum();
@@ -118,7 +110,7 @@ public class IconGen {
         return out.toByteArray();
     }
 
-    static byte[] dib(BufferedImage img) {
+    static byte[] bmp32WithAlphaAndEmptyAndMask(BufferedImage img) {
         int w = img.getWidth(), h = img.getHeight();
         int maskRow = ((w + 31) / 32) * 4;
         ByteBuffer b = ByteBuffer.allocate(40 + w * h * 4 + maskRow * h).order(ByteOrder.LITTLE_ENDIAN);
@@ -130,7 +122,6 @@ public class IconGen {
                 b.put((byte) argb).put((byte) (argb >> 8)).put((byte) (argb >> 16)).put((byte) (argb >>> 24));
             }
         }
-        // mascara AND toda zero: a transparencia vem do canal alfa
         return b.array();
     }
 }

@@ -1,11 +1,3 @@
-//
-// Mercedes-Benz Atego MP4 - skin analogica do ETS2 Painel Web (cluster-kit)
-//
-// Tubos cromados profundos em volta dos mostradores, escalas finas e densas,
-// ponteiros laranja longos, pequenos visores LCD dentro de cada mostrador
-// e display central monocromatico prateado.
-//
-
 (function () {
     var TXT = '#f5f6f7', DIM = '#8f969d', NEEDLE = '#ff6a10', RED = '#ff3b30', GREEN = '#3bd67f', AMBER = '#ffb020', BLUE = '#3f7dff', SILVER = '#dfe4e8';
 
@@ -33,7 +25,6 @@
         s.push('<rect width="1920" height="720" rx="70" fill="url(#mb-bg)"/>');
         s.push('<path d="M120,30 L1800,30" stroke="#3a3e43" stroke-width="2"/>');
 
-        // ---- velocimetro (esquerda) ----
         tube(s, 470, 375);
         s.push('<g class="lit">' + k.dial({
             id: 'spd', cx: 470, cy: 375, r: 258, min: 0, max: vmax, a0: -135, a1: 135,
@@ -44,7 +35,6 @@
         lcdWin(k, s, 470, 470, 'c-cruise', k.u.speed);
         s.push(k.icon('cruise', 470, 560, DIM, 'c-cruiseIcon', 0.6));
 
-        // ---- conta-giros (direita) ----
         tube(s, 1450, 375);
         s.push('<g class="lit">' + k.dial({
             id: 'rpm', cx: 1450, cy: 375, r: 258, min: 0, max: 2500, a0: -135, a1: 135,
@@ -60,7 +50,6 @@
         s.push(k.needle('spd', 470, 375, -135, nd));
         s.push(k.needle('rpm', 1450, 375, -135, nd));
 
-        // ---- display central ----
         s.push('<rect x="800" y="120" width="320" height="480" rx="30" fill="url(#mb-tube)" />');
         s.push('<rect x="810" y="130" width="300" height="460" rx="24" fill="#020203"/>');
         s.push('<g class="lcd">');
@@ -80,20 +69,19 @@
         s.push('<text x="1080" y="555" text-anchor="end" font-size="24" fill="' + SILVER + '"><tspan id="c-odo">0</tspan><tspan font-size="16" fill="' + DIM + '"> ' + k.u.dist + '</tspan></text>');
         s.push('</g>');
 
-        // ---- luzes-espia ----
-        s.push(k.tt('blinkerL', 760, 70, GREEN, 'c-blinkL', 0.9));
-        s.push(k.tt('blinkerR', 1160, 70, GREEN, 'c-blinkR', 0.9));
+        s.push(k.warningLight('blinkerL', 760, 70, GREEN, 'c-blinkL', 0.9));
+        s.push(k.warningLight('blinkerR', 1160, 70, GREEN, 'c-blinkR', 0.9));
         [['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', BLUE], ['hazard', 'c-hazard', RED], ['beacon', 'c-beacon', AMBER], ['fuel', 'c-fuelWarn', AMBER]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 835 + i * 50, 70, r[2], r[1], 0.75));
+            s.push(k.warningLight(r[0], 835 + i * 50, 70, r[2], r[1], 0.75));
         });
         [['parkBrake', 'c-pbrake', RED], ['brakeWarn', 'c-air', RED], ['oil', 'c-oil', RED]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 840 + i * 120, 650, r[2], r[1], 0.85));
+            s.push(k.warningLight(r[0], 840 + i * 120, 650, r[2], r[1], 0.85));
         });
         [['water', 'c-water', RED], ['battery', 'c-batt', RED]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 900 + i * 120, 650, r[2], r[1], 0.85));
+            s.push(k.warningLight(r[0], 900 + i * 120, 650, r[2], r[1], 0.85));
         });
-        s.push(k.tt('retarder', 120, 640, '#fff', 'c-ret', 0.9));
-        s.push(k.tt('motorBrake', 200, 640, '#fff', 'c-mbrake', 0.9));
+        s.push(k.warningLight('retarder', 120, 640, '#fff', 'c-ret', 0.9));
+        s.push(k.warningLight('motorBrake', 200, 640, '#fff', 'c-mbrake', 0.9));
         s.push('<g id="c-limit" class="tt" transform="translate(1800,90)"><circle r="40" fill="#fff" stroke="#e1251b" stroke-width="9"/>' +
             k.text(0, 13, '--', { id: 'c-limitVal', size: 36, anchor: 'middle', fill: '#111', weight: 700 }) + '</g>');
         return s.join('');
@@ -104,7 +92,7 @@
         k.setDial('spd', k.speed(t));
         k.setDial('rpm', t.engineRpm);
         k.setAttr('cruiseIcon', 'opacity', t.cruiseControlOn ? '1' : '0.35');
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: 1920, height: 720, build: build, render: render });

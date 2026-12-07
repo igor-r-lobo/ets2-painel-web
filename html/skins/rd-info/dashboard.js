@@ -1,11 +1,3 @@
-//
-// RenaultDash-Info - tela de informacoes do ETS2 Painel Web (cluster-kit)
-//
-// Sem mostradores: blocos no estilo do computador de bordo da Renault
-// Trucks (grafite com amarelo) - velocidade e marcha, motor e niveis,
-// relogio e descanso, entrega, rota, desgaste e dados do caminhao.
-//
-
 (function () {
     var Y = '#ffcc00', TXT = '#f2f2f2', DIM = '#9a9ea3', BG = '#1a1c1f', LINE = '#2e3236', RED = '#ff4433', GREEN = '#3bd67f', BLUE = '#4d8dff', AMBER = '#ffb020';
     var W = 1920, H = 900;
@@ -29,16 +21,14 @@
         var s = [];
         s.push('<rect width="' + W + '" height="' + H + '" rx="24" fill="#0c0d0f"/>');
 
-        // ---- faixa de luzes-espia ----
         s.push('<rect x="20" y="16" width="1880" height="64" rx="12" fill="#060708" stroke="' + LINE + '" stroke-width="2"/>');
         var lights = [['blinkerL', 'c-blinkL', GREEN], ['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', BLUE],
             ['beacon', 'c-beacon', AMBER], ['hazard', 'c-hazard', RED], ['cruise', 'c-cruiseOn', GREEN], ['parkBrake', 'c-pbrake', RED],
             ['brakeWarn', 'c-air', RED], ['oil', 'c-oil', RED], ['water', 'c-water', RED], ['battery', 'c-batt', RED],
             ['fuel', 'c-fuelWarn', AMBER], ['adblue', 'c-adblueWarn', AMBER], ['wipers', 'c-wipersOn', GREEN], ['trailer', 'c-trailerOn', GREEN],
             ['retarder', 'c-ret', '#fff'], ['motorBrake', 'c-mbrake', '#fff'], ['blinkerR', 'c-blinkR', GREEN]];
-        lights.forEach(function (r, i) { s.push(k.tt(r[0], 70 + i * 98, 48, r[2], r[1], 0.8, 'dim')); });
+        lights.forEach(function (r, i) { s.push(k.warningLight(r[0], 70 + i * 98, 48, r[2], r[1], 0.8, 'dim')); });
 
-        // ---- linha 1 ----
         tile(s, 20, 100, 620, 250, '');
         s.push('<text x="330" y="270" text-anchor="middle" font-size="170" font-weight="300" fill="' + TXT + '"><tspan id="c-speedVal">0</tspan></text>');
         s.push(k.text(330, 320, k.u.speed, { size: 28, anchor: 'middle', fill: DIM }));
@@ -48,7 +38,6 @@
 
         tile(s, 660, 100, 760, 250, 'MOTOR');
         s.push(k.text(1390, 140, '0', { id: 'c-rpmVal', size: 30, anchor: 'end', fill: TXT }));
-        // rotacao em barra de segmentos
         for (var i = 0; i < 30; i++) {
             var c = i < 10 ? '#7a7f85' : (i < 16 ? GREEN : (i < 23 ? Y : RED));
             s.push('<rect id="c-rs' + i + '" class="seg" x="' + (690 + i * 23.5) + '" y="160" width="19" height="56" rx="3" fill="' + c + '"/>');
@@ -67,7 +56,6 @@
         s.push(k.icon('rest', 1580, 312, DIM, null, 0.75));
         s.push(k.text(1610, 323, '--:--', { id: 'c-rest', size: 30, fill: TXT }));
 
-        // ---- linha 2 ----
         tile(s, 20, 370, 940, 250, 'ENTREGA');
         s.push(k.icon('flag', 60, 438, GREEN, null, 0.8) + k.text(95, 448, '--', { id: 'c-jobFrom', size: 30, fill: TXT }));
         s.push(k.icon('pin', 60, 490, Y, null, 0.85) + k.text(95, 500, '--', { id: 'c-jobTo', size: 30, fill: TXT }));
@@ -83,7 +71,6 @@
         s.push(row(k, 1500, 490, 370, 'Piloto aut.', 'c-cruise', k.u.speed));
         s.push(k.bar({ id: 'routeBar', x: 1010, y: 560, w: 860, h: 14, rx: 7, bg: '#2a2d31', color: Y }));
 
-        // ---- linha 3 ----
         tile(s, 20, 640, 940, 240, 'DESGASTE');
         wear.forEach(function (w, i) {
             var x = 50 + (i % 3) * 300, y = 725 + Math.floor(i / 3) * 90;
@@ -127,7 +114,7 @@
         k.setBar('wbTrailer', tr.attached ? tw : 0);
         var mass = c.mass || tr.mass || 0;
         k.setText('mass', mass > 0 ? (k.mph ? Math.round(mass * 2.20462).toLocaleString('pt-BR') : (mass / 1000).toFixed(1)) : '--');
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: W, height: H, build: build, render: render });

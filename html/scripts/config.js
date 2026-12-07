@@ -125,21 +125,19 @@
                     return document.URL.indexOf('http://') === -1 && document.URL.indexOf('https://') === -1;
                 };
 
-                // host:porta do servidor. Aberto pelo navegador no proprio servidor, usa a
-                // mesma origem da pagina (vale tambem quando o servidor roda em outra porta).
-                Configuration.prototype.getHost = function () {
+                Configuration.prototype.getServerHostWithPort = function () {
                     if (!Configuration.isCordovaAvailable() && this.serverIp === window.location.hostname && window.location.port)
                         return window.location.host;
                     return this.serverIp + ":" + serverPort;
                 };
 
                 Configuration.prototype.getUrlInternal = function (path) {
-                    return "http://" + this.getHost() + path;
+                    return "http://" + this.getServerHostWithPort() + path;
                 };
 
                 Configuration.getWsUrl = function (path) {
                     var secure = window.location.protocol === "https:";
-                    return (secure ? "wss://" : "ws://") + Configuration.getInstance().getHost() + path;
+                    return (secure ? "wss://" : "ws://") + Configuration.getInstance().getServerHostWithPort() + path;
                 };
 
                 Configuration.getUrl = function (path) {

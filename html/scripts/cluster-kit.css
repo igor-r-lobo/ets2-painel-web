@@ -1,42 +1,27 @@
-/* cluster-kit.css - estilos comuns das skins do ETS2 Painel Web
-   (extraido da skin volvo-fh6)
-
-   O painel (SVG) e os botoes sao dimensionados e centralizados pelo
-   Cluster.layout() (cluster-kit.js), conforme o tamanho/orientacao da tela.
-
-   TEMA: cada skin redefine as variaveis abaixo no seu dashboard.css, por ex.:
-       .dashboard { --cl-bg: #000; --k-backlight: #72e86c; }
-   Os valores padrao sao os da volvo-fh6. */
-
 .dashboard {
-    /* ---- tela ---- */
-    --cl-bg: #000;                               /* fundo da pagina */
+    --cl-bg: #000;
     --cl-font: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --cl-status: #8f9aa6;                        /* "Conectando..." sobre o painel */
+    --cl-status: #8f9aa6;
 
-    /* ---- barra de teclas ---- */
     --k-bar-bg: linear-gradient(#0b0c0e, #16181b 40%, #0d0e10);
     --k-bar-border: #1d232a;
     --k-bar-radius: 30px;
-    --k-label: #8c97a3;                          /* nome dos botoes */
-    --k-label-key: #6f7a86;                      /* tecla entre colchetes */
+    --k-label: #8c97a3;
+    --k-label-key: #6f7a86;
     --k-label-key-border: #3a424b;
     --k-font: var(--cl-font);
 
-    /* retroiluminacao (limpador) */
     --k-backlight: #72e86c;
     --k-backlight-dim: #1f3a1e;
     --k-backlight-glow: rgba(114, 232, 108, 0.8);
 
-    /* freio de mao */
     --k-pb-face: linear-gradient(170deg, #2a2d31 0%, #101113 45%, #050506 100%);
-    --k-pb-trim: #c9ced3;                        /* filete superior */
+    --k-pb-trim: #c9ced3;
     --k-pb-icon: #d9dee3;
     --k-pb-led-off: #3a1215;
     --k-pb-led: #ff3346;
     --k-pb-led-glow: rgba(255, 40, 60, 0.85);
 
-    /* pisca-alerta */
     --k-hz-face: linear-gradient(160deg, #2b2b2d 0%, #18181a 40%, #0c0c0d 100%);
     --k-hz-off: #6e1216;
     --k-hz-active: #8f171c;
@@ -44,17 +29,14 @@
     --k-hz-glow: rgba(255, 40, 45, 0.85);
     --k-hz-icon: #f1f1f1;
 
-    /* limpador */
     --k-rocker-face: linear-gradient(90deg, #050505 0%, #1b1b1b 18%, #121212 50%, #1b1b1b 82%, #050505 100%);
 
-    /* carreta */
     --k-tr-bracket: linear-gradient(90deg, #0c0c0c, #1e1e1e 50%, #0c0c0c);
     --k-tr-face: linear-gradient(100deg, #55524d 0%, #403e3a 35%, #33312e 100%);
     --k-tr-icon: #f2f2f2;
     --k-tr-on: #ffb340;
     --k-tr-on-glow: rgba(255, 170, 40, 0.8);
 
-    /* start/stop */
     --k-ss-ring: linear-gradient(150deg, #fbfcfd 0%, #b9bfc5 28%, #eef1f3 50%, #8d949b 75%, #d6dade 100%);
     --k-ss-face: radial-gradient(circle at 50% 30%, #2d2e31 0%, #141416 55%, #060607 100%);
     --k-ss-text: #f4f4f4;
@@ -63,20 +45,16 @@
     --k-ss-glow: rgba(255, 160, 40, 0.8);
     --k-ss-hold: #ff9a1a;
 
-    /* OK */
     --k-ok-bezel: linear-gradient(160deg, #3a3d41 0%, #18191b 50%, #2b2d30 100%);
     --k-ok-face: radial-gradient(ellipse at 50% 25%, #2c2d30 0%, #151618 60%, #0a0a0b 100%);
     --k-ok-text: #f2f4f6;
     --k-ok-glow: rgba(255, 255, 255, 0.35);
 
-    /* avisos */
     --k-ok-dot: #35d06a;
     --k-warn-dot: #ffad1f;
     --k-err-dot: #ff3b30;
 }
 
-/* a escala fixa do nucleo (para skins antigas de tamanho fixo) nao se aplica as skins
-   do kit (o cluster-kit.js marca o <html> com a classe "cl-kit") */
 html.cl-kit, html.cl-kit body {
     background-color: #000;
 }
@@ -101,7 +79,6 @@ html.cl-kit body {
     cursor: default;
 }
 
-/* ate o primeiro layout rodar, nada aparece fora do lugar */
 .dashboard:not(.cl-ready) #cl-cluster,
 .dashboard:not(.cl-ready) #cl-controls {
     visibility: hidden;
@@ -129,7 +106,6 @@ html.cl-kit body {
     font-family: var(--cl-font);
 }
 
-/* luzes-espia: invisiveis quando apagadas, como no painel real */
 .tt {
     opacity: 0;
     transition: opacity 0.08s linear;
@@ -141,7 +117,6 @@ html.cl-kit body {
     opacity: 1;
 }
 
-/* parte eletrica desligada: elementos retroiluminados (.lit) escurecem */
 .lit {
     transition: opacity 0.6s ease;
 }
@@ -168,19 +143,12 @@ html.cl-kit body {
     width: 100%;
     text-align: center;
     color: var(--cl-status);
-    font-size: 40px;         /* ajustado pelo layout */
+    font-size: 40px;
     font-weight: 300;
     letter-spacing: 1px;
     pointer-events: none;
     text-shadow: 0 0 6px #000, 0 0 12px #000;
 }
-
-/* =====================================================================
-   BOTOES (start/stop, freio de mao, pisca-alerta, limpador, carreta, OK)
-   #cl-controls = caixa ja escalada (posicao/tamanho pelo layout)
-   #cl-keys     = conteudo em tamanho natural, escalado com transform
-   Formas: .k-row (6 em linha), .k-grid3 (3x2) ou .k-grid (2x3).
-   ===================================================================== */
 
 #cl-controls {
     position: absolute;
@@ -250,7 +218,6 @@ html.cl-kit body {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- freio de mao (botao preto brilhante, filete, LED) ---------- */
 .k-pb {
     position: relative;
     width: 210px;
@@ -262,7 +229,7 @@ html.cl-kit body {
     box-shadow: 0 10px 22px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 8px rgba(0, 0, 0, 0.9);
     transition: transform 0.08s, box-shadow 0.08s;
 }
-.k-pb:before {  /* reflexo do acabamento brilhante */
+.k-pb:before {
     content: "";
     position: absolute;
     left: 10px; right: 10px; top: 6px; height: 50px;
@@ -304,7 +271,6 @@ html.cl-kit body {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 6px rgba(0, 0, 0, 0.9);
 }
 
-/* ---------- pisca-alerta (tecla, janela com triangulo, base serrilhada) ---------- */
 .k-hz {
     position: relative;
     width: 150px;
@@ -345,7 +311,7 @@ html.cl-kit body {
 .k-hz.on .k-hz-window svg {
     opacity: 1;
 }
-.k-hz-grip {   /* parte serrilhada de baixo */
+.k-hz-grip {
     position: absolute;
     left: 10px;
     right: 10px;
@@ -362,7 +328,6 @@ html.cl-kit body {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 2px #0a0a0a;
 }
 
-/* ---------- limpador (interruptor basculante, retroiluminado) ---------- */
 .k-rocker {
     position: relative;
     width: 156px;
@@ -441,7 +406,6 @@ html.cl-kit body {
 .k-up .k-sign { top: 12px; }
 .k-down .k-sign { bottom: 12px; }
 
-/* ---------- carreta (tecla em suporte com furos de fixacao) ---------- */
 .k-tr-bracket {
     position: relative;
     width: 128px;
@@ -498,8 +462,6 @@ html.cl-kit body {
     text-shadow: 0 0 8px var(--k-tr-on-glow);
 }
 
-/* ---------- start/stop (aro, face preta, LED) ----------
-   toque = Q, segurar = E (Cluster.keys.bindStartStop) */
 .k-ss {
     position: relative;
     width: 186px;
@@ -520,7 +482,7 @@ html.cl-kit body {
     box-shadow: 0 0 0 3px #1b1c1e, inset 0 4px 6px rgba(255, 255, 255, 0.10), inset 0 -6px 12px rgba(0, 0, 0, 0.9);
     transition: transform 0.08s, box-shadow 0.08s;
 }
-.k-ss-face:before {   /* reflexo */
+.k-ss-face:before {
     content: "";
     position: absolute;
     left: 18%; right: 18%; top: 5%; height: 30%;
@@ -568,7 +530,6 @@ html.cl-kit body {
     transform: scale(0.965);
     box-shadow: 0 0 0 3px #1b1c1e, inset 0 2px 4px rgba(255, 255, 255, 0.06), inset 0 -3px 8px rgba(0, 0, 0, 0.9);
 }
-/* enquanto segura: aro acende ate o tempo de "segurar" (700 ms) */
 .k-ss.pressing {
     animation: k-ss-hold 0.7s linear forwards;
 }
@@ -581,7 +542,6 @@ html.cl-kit body {
 }
 .k-ss.error .k-ss-face { box-shadow: 0 0 0 3px #ff3b30, inset 0 -6px 12px rgba(0, 0, 0, 0.9); }
 
-/* ---------- OK (tecla de volante: borracha, moldura, texto retroiluminado) ---------- */
 .k-ok-bezel {
     width: 168px;
     height: 168px;
@@ -621,7 +581,6 @@ html.cl-kit body {
 }
 .k-ok.error { box-shadow: 0 0 0 3px #ff3b30 inset; }
 
-/* ---------- avisos ---------- */
 .limit { animation: k-shake 0.3s; }
 .error .k-pb-led, .error.k-tr, .k-rocker-half.error { box-shadow: 0 0 0 3px #ff3b30 inset; }
 @keyframes k-shake {
@@ -631,7 +590,6 @@ html.cl-kit body {
 }
 
 .k-status {
-    /* largura = a do painel de botoes, sem alarga-lo quando o texto muda */
     width: 0;
     min-width: 100%;
     margin-top: 14px;

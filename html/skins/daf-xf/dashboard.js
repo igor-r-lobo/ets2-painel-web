@@ -1,12 +1,3 @@
-//
-// DAF XF - skin analogica do ETS2 Painel Web (cluster-kit)
-//
-// Conta-giros e velocimetro com aro azul DAF e ponteiros brancos de ponta
-// vermelha; entre eles um display largo azulado (velocidade digital, marcha,
-// computador de bordo) ladeado por barras verticais de combustivel e
-// temperatura.
-//
-
 (function () {
     var TXT = '#f3f6fa', DIM = '#8fa0b4', BLUE = '#1f6fd6', DAF = '#0f4c9c', RED = '#ff3b30', GREEN = '#33d17a', AMBER = '#ffb020';
 
@@ -17,7 +8,6 @@
         s.push('<circle class="lit" cx="' + cx + '" cy="' + cy + '" r="262" fill="none" stroke="' + BLUE + '" stroke-width="4" opacity="0.8"/>');
     };
 
-    // ponteiro branco com ponta vermelha
     var needle = function (k, id, cx, cy, a0) {
         return '<g id="c-' + id + 'N" transform="rotate(' + a0 + ' ' + cx + ' ' + cy + ')">' +
             '<polygon points="' + (cx - 7) + ',' + (cy + 44) + ' ' + (cx - 2) + ',' + (cy - 240) + ' ' + (cx + 2) + ',' + (cy - 240) + ' ' + (cx + 7) + ',' + (cy + 44) + '" fill="#f5f7fa"/>' +
@@ -35,11 +25,9 @@
             '<linearGradient id="x-lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2f5c"/><stop offset="0.5" stop-color="#0a1e3d"/><stop offset="1" stop-color="#050f20"/></linearGradient>' +
             '</defs>');
         s.push('<rect width="1920" height="720" rx="44" fill="url(#x-bg)"/>');
-        // faixas azuis DAF
         s.push('<path d="M0,690 L560,690 L600,650 L1320,650 L1360,690 L1920,690" fill="none" stroke="' + DAF + '" stroke-width="8"/>');
         s.push('<path d="M0,706 L1920,706" stroke="' + BLUE + '" stroke-width="3" opacity="0.6"/>');
 
-        // ---- conta-giros ----
         bezel(k, s, 380, 360);
         s.push('<g class="lit">' + k.dial({
             id: 'rpm', cx: 380, cy: 360, r: 256, min: 0, max: 2500, a0: -130, a1: 130,
@@ -50,7 +38,6 @@
         s.push(k.text(380, 290, 'x100 rpm', { size: 22, anchor: 'middle', fill: DIM }));
         s.push(k.text(380, 470, '0', { id: 'c-rpmVal', size: 40, anchor: 'middle', fill: TXT, cls: 'lit' }));
 
-        // ---- velocimetro ----
         bezel(k, s, 1540, 360);
         s.push('<g class="lit">' + k.dial({
             id: 'spd', cx: 1540, cy: 360, r: 256, min: 0, max: vmax, a0: -130, a1: 130,
@@ -62,7 +49,6 @@
         s.push(needle(k, 'rpm', 380, 360, -130));
         s.push(needle(k, 'spd', 1540, 360, -130));
 
-        // ---- display central largo ----
         s.push('<rect x="700" y="90" width="520" height="520" rx="26" fill="#030406" stroke="url(#x-rim)" stroke-width="5"/>');
         s.push('<g class="lcd"><rect x="716" y="106" width="488" height="488" rx="16" fill="url(#x-lcd)"/>');
         s.push(k.text(740, 150, '--:--', { id: 'c-clock', size: 30, fill: TXT }));
@@ -85,24 +71,22 @@
         s.push('<text x="1180" y="586" text-anchor="end" font-size="22" fill="' + TXT + '"><tspan id="c-odo">0</tspan><tspan fill="' + DIM + '"> ' + k.u.dist + '</tspan></text>');
         s.push('</g>');
 
-        // barras verticais: combustivel (esq.) e temperatura (dir.)
         s.push(k.bar({ id: 'fuelBar', x: 668, y: 160, w: 14, h: 380, rx: 7, bg: '#1a2230', color: GREEN, vertical: true }));
         s.push(k.icon('fuel', 675, 570, DIM, null, 0.55));
         s.push(k.bar({ id: 'tempBar', x: 1238, y: 160, w: 14, h: 380, rx: 7, bg: '#1a2230', color: '#9fc8ff', vertical: true }));
         s.push(k.icon('water', 1245, 572, DIM, null, 0.55));
 
-        // ---- luzes-espia ----
-        s.push(k.tt('blinkerL', 740, 60, GREEN, 'c-blinkL', 0.85));
-        s.push(k.tt('blinkerR', 1180, 60, GREEN, 'c-blinkR', 0.85));
+        s.push(k.warningLight('blinkerL', 740, 60, GREEN, 'c-blinkL', 0.85));
+        s.push(k.warningLight('blinkerR', 1180, 60, GREEN, 'c-blinkR', 0.85));
         [['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', '#3f7dff'], ['hazard', 'c-hazard', RED],
             ['beacon', 'c-beacon', AMBER], ['cruise', 'c-cruiseOn', GREEN], ['fuel', 'c-fuelWarn', AMBER]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 810 + i * 50, 60, r[2], r[1], 0.75, 'dim'));
+            s.push(k.warningLight(r[0], 810 + i * 50, 60, r[2], r[1], 0.75, 'dim'));
         });
         [['parkBrake', 'c-pbrake', RED], ['brakeWarn', 'c-air', RED], ['oil', 'c-oil', RED], ['water', 'c-water', RED], ['battery', 'c-batt', RED]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 230 + i * 75, 680, r[2], r[1], 0.8));
+            s.push(k.warningLight(r[0], 230 + i * 75, 680, r[2], r[1], 0.8));
         });
-        s.push(k.tt('retarder', 1460, 680, '#fff', 'c-ret', 0.85));
-        s.push(k.tt('motorBrake', 1540, 680, '#fff', 'c-mbrake', 0.85));
+        s.push(k.warningLight('retarder', 1460, 680, '#fff', 'c-ret', 0.85));
+        s.push(k.warningLight('motorBrake', 1540, 680, '#fff', 'c-mbrake', 0.85));
         s.push('<g id="c-limit" class="tt" transform="translate(1780,90)"><circle r="40" fill="#fff" stroke="#e1251b" stroke-width="9"/>' +
             k.text(0, 13, '--', { id: 'c-limitVal', size: 36, anchor: 'middle', fill: '#111', weight: 700 }) + '</g>');
         return s.join('');
@@ -113,12 +97,12 @@
         k.setDial('rpm', t.engineRpm);
         k.setDial('spd', k.speed(t));
         k.setText('rpmVal', Math.round((t.engineRpm || 0) / 10) * 10);
-        k.setText('cruiseBig', t.cruiseControlOn ? Math.round((t.cruiseControlSpeed || 0) * k.kv) + ' ' + k.u.speed : '');
+        k.setText('cruiseBig', t.cruiseControlOn ? Math.round((t.cruiseControlSpeed || 0) * k.kmToCurrentUnit) + ' ' + k.u.speed : '');
         k.setBar('fuelBar', k.fuelFrac(t));
         k.setAttr('fuelBar', 'fill', t.fuelWarningOn ? AMBER : GREEN);
         k.setBar('tempBar', ((t.waterTemperature || 0) - 40) / 80);
         k.setAttr('tempBar', 'fill', t.waterTemperatureWarningOn ? RED : '#9fc8ff');
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: 1920, height: 720, build: build, render: render });

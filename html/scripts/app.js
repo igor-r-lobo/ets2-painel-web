@@ -19,7 +19,6 @@
                     var firefox = /Firefox/i.test(navigator.userAgent);
                     var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-                    // iPhone/iPad no Safari: recarrega a pagina a cada 30 s (sem sair dela) para a tela nao apagar
                     if (ios && !Telemetry.Configuration.isCordovaAvailable()) {
                         setInterval(function () {
                             window.location.href = "/";
@@ -29,7 +28,6 @@
                         }, 30000);
                     }
 
-                    // skins com tamanho dinamico (-1 x -1, ex.: as feitas com o cluster-kit) cuidam do proprio layout
                     if (this.skinConfig.width < 1 || this.skinConfig.height < 1) {
                         return;
                     }

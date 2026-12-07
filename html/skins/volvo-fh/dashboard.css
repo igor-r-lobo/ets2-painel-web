@@ -1,5 +1,3 @@
-/* Volvo FH 2012 - tema da barra de teclas (variaveis do scripts/cluster-kit.css)
-   Verde Volvo no limpador e LED ambar no start/stop (padrao do kit), barra grafite. */
 .dashboard {
     --cl-bg: #0b0c0e;
     --k-bar-bg: linear-gradient(#26292d, #15171a 45%, #0c0d0f);

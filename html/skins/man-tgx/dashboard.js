@@ -1,12 +1,3 @@
-//
-// MAN TGX - skin analogica do ETS2 Painel Web (cluster-kit)
-//
-// Velocimetro a esquerda e conta-giros a direita (como no TGX), aros
-// grafite, ponteiros laranja e display central monocromatico ambar.
-// Combustivel e AdBlue em barras de segmentos dentro do conta-giros.
-// A variante man-tgx-mph reaproveita este arquivo com forceMph: true.
-//
-
 (function () {
     var TXT = '#eef0f2', DIM = '#8a9096', AMB = '#ffb000', AMB_DIM = '#4a3300', RED = '#ff3b30', GREEN = '#36d27a', BLUE = '#3f7dff', NEEDLE = '#ff7a00';
     var SEG = 12;
@@ -17,8 +8,7 @@
         s.push('<circle cx="' + cx + '" cy="' + cy + '" r="284" fill="url(#m-face)"/>');
     };
 
-    // barra de segmentos em arco (ids c-<id>0 .. c-<id>N-1)
-    var segArc = function (k, s, id, cx, cy, r, a0, a1, color) {
+    var segmentedArcBar = function (k, s, id, cx, cy, r, a0, a1, color) {
         var step = (a1 - a0) / SEG, pad = step > 0 ? 1.2 : -1.2;
         for (var i = 0; i < SEG; i++) {
             s.push('<path id="c-' + id + i + '" class="seg" d="' + k.arcPath(cx, cy, r, a0 + step * i + pad, a0 + step * (i + 1) - pad) +
@@ -43,7 +33,6 @@
             '</defs>');
         s.push('<rect width="1920" height="720" rx="30" fill="url(#m-bg)"/>');
 
-        // ---- velocimetro (esquerda) ----
         bezel(s, 470, 370);
         s.push('<g class="lit">' + k.dial({
             id: 'spd', cx: 470, cy: 370, r: 272, min: 0, max: vmax, a0: -140, a1: 140,
@@ -51,7 +40,6 @@
             majorColor: TXT, minorColor: '#9aa0a6', labelColor: TXT, majorLen: 28, minorLen: 14, majorW: 5
         }) + '</g>');
         s.push(k.text(470, 290, k.u.speed, { size: 24, anchor: 'middle', fill: DIM }));
-        // janela ambar do hodometro no velocimetro
         s.push('<rect x="370" y="500" width="200" height="74" rx="8" fill="#050403" stroke="#3a3f45" stroke-width="2"/>');
         s.push('<g class="lcd">');
         s.push('<text x="555" y="532" text-anchor="end" font-size="26" fill="' + AMB + '" font-family="Consolas, monospace"><tspan id="c-odo">0</tspan> ' + k.u.dist + '</text>');
@@ -59,7 +47,6 @@
             '<text x="555" y="564" text-anchor="end" font-size="22" fill="' + AMB + '" font-family="Consolas, monospace">T1 <tspan id="c-tripVal">0</tspan></text></g>');
         s.push('</g>');
 
-        // ---- conta-giros (direita) ----
         bezel(s, 1450, 370);
         s.push('<g class="lit">' + k.dial({
             id: 'rpm', cx: 1450, cy: 370, r: 272, min: 0, max: 3000, a0: -140, a1: 140,
@@ -68,9 +55,8 @@
             zones: [{ from: 1000, to: 1600, color: GREEN, w: 8, r: 238 }, { from: 2400, to: 3000, color: RED, w: 8, r: 238 }]
         }) + '</g>');
         s.push(k.text(1450, 290, 'x100 1/min', { size: 22, anchor: 'middle', fill: DIM }));
-        // combustivel (esq.) e AdBlue (dir.) em segmentos
-        segArc(k, s, 'fuelSeg', 1450, 370, 140, -150, -105, AMB);
-        segArc(k, s, 'adSeg', 1450, 370, 140, 150, 105, '#3f8cff');
+        segmentedArcBar(k, s, 'fuelSeg', 1450, 370, 140, -150, -105, AMB);
+        segmentedArcBar(k, s, 'adSeg', 1450, 370, 140, 150, 105, '#3f8cff');
         s.push(k.icon('fuel', 1340, 500, DIM, null, 0.65));
         s.push(k.icon('adblue', 1560, 500, DIM, null, 0.65));
 
@@ -78,7 +64,6 @@
         s.push(k.needle('spd', 470, 370, -140, nd));
         s.push(k.needle('rpm', 1450, 370, -140, nd));
 
-        // ---- display central ambar ----
         s.push(k.text(960, 90, 'MAN', { size: 64, anchor: 'middle', fill: '#d8dde2', weight: 900, ls: 10 }));
         s.push('<rect x="800" y="130" width="320" height="460" rx="14" fill="#050403" stroke="#3a3f45" stroke-width="4"/>');
         s.push('<g class="lcd" font-family="Consolas, \'Lucida Console\', monospace">');
@@ -100,15 +85,14 @@
         s.push(row(562, 'TEMPOMAT', 'c-cruise', k.u.speed));
         s.push('</g>');
 
-        // ---- luzes-espia (faixa inferior) ----
         s.push('<rect x="600" y="630" width="720" height="70" rx="14" fill="#08090a" stroke="#2b2f34" stroke-width="2"/>');
         var lights = [['blinkerL', 'c-blinkL', GREEN], ['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', BLUE],
             ['hazard', 'c-hazard', RED], ['beacon', 'c-beacon', AMB], ['parkBrake', 'c-pbrake', RED], ['brakeWarn', 'c-air', RED],
             ['oil', 'c-oil', RED], ['water', 'c-water', RED], ['battery', 'c-batt', RED], ['blinkerR', 'c-blinkR', GREEN]];
-        lights.forEach(function (r, i) { s.push(k.tt(r[0], 635 + i * 59, 665, r[2], r[1], 0.8, 'dim')); });
-        s.push(k.tt('retarder', 1700, 660, '#fff', 'c-ret', 0.9));
-        s.push(k.tt('motorBrake', 1770, 660, '#fff', 'c-mbrake', 0.9));
-        s.push(k.tt('fuel', 220, 660, AMB, 'c-fuelWarn', 0.9));
+        lights.forEach(function (r, i) { s.push(k.warningLight(r[0], 635 + i * 59, 665, r[2], r[1], 0.8, 'dim')); });
+        s.push(k.warningLight('retarder', 1700, 660, '#fff', 'c-ret', 0.9));
+        s.push(k.warningLight('motorBrake', 1770, 660, '#fff', 'c-mbrake', 0.9));
+        s.push(k.warningLight('fuel', 220, 660, AMB, 'c-fuelWarn', 0.9));
         s.push('<g id="c-limit" class="tt" transform="translate(140,80)"><circle r="40" fill="#fff" stroke="#e1251b" stroke-width="9"/>' +
             k.text(0, 13, '--', { id: 'c-limitVal', size: 36, anchor: 'middle', fill: '#111', weight: 700 }) + '</g>');
         return s.join('');
@@ -120,7 +104,7 @@
         k.setDial('rpm', t.engineRpm);
         setSeg(k, 'fuelSeg', k.fuelFrac(t));
         setSeg(k, 'adSeg', k.adblueFrac(t));
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: 1920, height: 720, forceMph: false, build: build, render: render });

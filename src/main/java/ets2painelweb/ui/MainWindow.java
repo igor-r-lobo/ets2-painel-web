@@ -1,10 +1,10 @@
 package ets2painelweb.ui;
 
 import ets2painelweb.config.AppConfig;
-import ets2painelweb.config.Settings;
-import ets2painelweb.keys.KeyService;
-import ets2painelweb.telemetry.GameProcess;
-import ets2painelweb.telemetry.TelemetryService;
+import ets2painelweb.config.PersistedSettings;
+import ets2painelweb.keys.GameKeyPressService;
+import ets2painelweb.telemetry.RunningGameDetector;
+import ets2painelweb.telemetry.TelemetryJsonSource;
 import ets2painelweb.web.WebServer;
 
 import javax.imageio.ImageIO;
@@ -20,10 +20,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
 
-/**
- * Janela principal: status do jogo, endereco para abrir no celular/tablet,
- * escolha da interface de rede e log dos botoes. Minimiza para a bandeja.
- */
 public final class MainWindow extends JFrame {
 
     private static final Color GREEN = new Color(0, 120, 40);
@@ -32,22 +28,22 @@ public final class MainWindow extends JFrame {
     private static final int MAX_LOG_LINES = 300;
 
     private final AppConfig config;
-    private final Settings settings;
-    private final TelemetryService telemetry;
+    private final PersistedSettings settings;
+    private final TelemetryJsonSource telemetry;
     private final Runnable onReinstall;
     private final Runnable onUninstall;
     private final Runnable onExit;
 
     private final JLabel statusLabel = new JLabel(" ");
     private final JLabel ipLabel = new JLabel(" ");
-    private final JComboBox<NetworkInfo> interfaces = new JComboBox<>();
+    private final JComboBox<Ipv4NetworkInterface> interfaces = new JComboBox<>();
     private final JLabel appUrl = link();
     private final JLabel apiUrl = link();
     private final JTextArea log = new JTextArea(12, 60);
     private TrayIcon trayIcon;
     private boolean trayHintShown;
 
-    public MainWindow(AppConfig config, Settings settings, TelemetryService telemetry, KeyService keys,
+    public MainWindow(AppConfig config, PersistedSettings settings, TelemetryJsonSource telemetry, GameKeyPressService keys,
                       Runnable onReinstall, Runnable onUninstall, Runnable onExit) {
         super("ETS2 Painel Web Telemetry Server " + AppConfig.version());
         this.config = config;
@@ -62,7 +58,7 @@ public final class MainWindow extends JFrame {
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent e) { onExit.run(); }
-            @Override public void windowIconified(WindowEvent e) { toTray(); }
+            @Override public void windowIconified(WindowEvent e) { minimizeToTray(); }
         });
 
         setJMenuBar(menu());
@@ -71,7 +67,7 @@ public final class MainWindow extends JFrame {
         setMinimumSize(new Dimension(560, 420));
         setLocationRelativeTo(null);
 
-        keys.addListener(line -> SwingUtilities.invokeLater(() -> appendLog(line)));
+        keys.addKeyPressLogListener(line -> SwingUtilities.invokeLater(() -> appendLog(line)));
         loadInterfaces();
         setupTray(icon);
 
@@ -93,7 +89,7 @@ public final class MainWindow extends JFrame {
         server.addSeparator();
         server.add(item("Sair", onExit));
         JMenu help = new JMenu("Ajuda");
-        help.add(item("Leia-me", () -> open(config.home().resolve("README.md").toUri().toString())));
+        help.add(item("Leia-me", () -> open(config.home().resolve("README.pt-BR.md").toUri().toString())));
         help.add(item("Formato da telemetria (JSON)", () -> open(apiUrl.getText())));
         bar.add(server);
         bar.add(help);
@@ -139,16 +135,16 @@ public final class MainWindow extends JFrame {
     }
 
     private void loadInterfaces() {
-        List<NetworkInfo> list = NetworkInfo.active();
-        for (NetworkInfo n : list) interfaces.addItem(n);
-        NetworkInfo chosen = list.stream().filter(n -> n.id().equals(settings.defaultNetworkInterface))
+        List<Ipv4NetworkInterface> list = Ipv4NetworkInterface.listActiveLocalNetworkFirst();
+        for (Ipv4NetworkInterface n : list) interfaces.addItem(n);
+        Ipv4NetworkInterface chosen = list.stream().filter(n -> n.id().equals(settings.defaultNetworkInterface))
                 .findFirst().orElse(list.get(0));
         interfaces.setSelectedItem(chosen);
         onInterfaceChanged();
     }
 
     private void onInterfaceChanged() {
-        NetworkInfo n = (NetworkInfo) interfaces.getSelectedItem();
+        Ipv4NetworkInterface n = (Ipv4NetworkInterface) interfaces.getSelectedItem();
         if (n == null) return;
         String base = "http://" + n.ip() + ":" + config.port();
         appUrl.setText(base + "/");
@@ -162,7 +158,7 @@ public final class MainWindow extends JFrame {
     }
 
     private void updateStatus() {
-        String game = GameProcess.lastRunningGameName();
+        String game = RunningGameDetector.lastSeenGameShortNameOrNull();
         switch (telemetry.status()) {
             case TEST_FILE -> setStatus("Usando dados de teste (Ets2TestTelemetry.json)", GREEN);
             case CONNECTED -> setStatus("Conectado ao jogo (" + game + ")", GREEN);
@@ -190,8 +186,6 @@ public final class MainWindow extends JFrame {
         log.setCaretPosition(log.getDocument().getLength());
     }
 
-    // ---------------- bandeja ----------------
-
     private void setupTray(Image icon) {
         if (!SystemTray.isSupported() || icon == null) return;
         PopupMenu menu = new PopupMenu();
@@ -216,7 +210,7 @@ public final class MainWindow extends JFrame {
         onInterfaceChanged();
     }
 
-    private void toTray() {
+    private void minimizeToTray() {
         if (trayIcon == null) return;
         setVisible(false);
         if (!trayHintShown) {
@@ -231,11 +225,9 @@ public final class MainWindow extends JFrame {
         toFront();
     }
 
-    public void removeTray() {
+    public void removeTrayIcon() {
         if (trayIcon != null) SystemTray.getSystemTray().remove(trayIcon);
     }
-
-    // ---------------- utilitarios ----------------
 
     private static JMenuItem item(String text, Runnable action) {
         JMenuItem i = new JMenuItem(text);

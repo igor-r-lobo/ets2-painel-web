@@ -1,11 +1,3 @@
-//
-// Volvo FH 2012 - skin analogica do ETS2 Painel Web (cluster-kit)
-//
-// Conta-giros a esquerda (com nivel de combustivel), velocimetro a direita
-// (com temperatura) e o display colorido central do FH 2012 entre eles.
-// Aros cromados, ponteiros laranja e iluminacao branca.
-//
-
 (function () {
     var TXT = '#f2f4f6', DIM = '#8d98a4', NEEDLE = '#ff5b1a', GREEN = '#35d06a', RED = '#ff3b30', AMBER = '#ffad1f', BLUE = '#3f7dff';
 
@@ -27,7 +19,6 @@
         s.push('<rect x="0" y="0" width="1920" height="720" rx="60" fill="url(#v-bg)"/>');
         s.push('<path d="M60,40 Q960,-10 1860,40" fill="none" stroke="#3a4047" stroke-width="3"/>');
 
-        // ---- conta-giros (esquerda) ----
         gauge(k, s, 470, 380);
         s.push('<g class="lit">' + k.dial({
             id: 'rpm', cx: 470, cy: 380, r: 262, min: 0, max: 3000, a0: -125, a1: 125,
@@ -36,12 +27,10 @@
             zones: [{ from: 1100, to: 1500, color: GREEN, w: 8, r: 230 }, { from: 2300, to: 3000, color: RED, w: 8, r: 230 }]
         }) + '</g>');
         s.push(k.text(470, 300, 'x100 r/min', { size: 22, anchor: 'middle', fill: DIM }));
-        // combustivel no pe do conta-giros
         s.push(k.arcBar({ id: 'fuelArc', cx: 470, cy: 380, r: 175, a0: 215, a1: 145, w: 14, color: GREEN, bg: '#23272c' }));
         s.push(k.icon('fuel', 470, 520, DIM, null, 0.75));
         s.push(k.text(380, 548, '0', { size: 22, anchor: 'middle', fill: DIM }) + k.text(560, 548, '1/1', { size: 22, anchor: 'middle', fill: DIM }));
 
-        // ---- velocimetro (direita) ----
         gauge(k, s, 1450, 380);
         s.push('<g class="lit">' + k.dial({
             id: 'spd', cx: 1450, cy: 380, r: 262, min: 0, max: vmax, a0: -125, a1: 125,
@@ -49,7 +38,6 @@
             majorColor: TXT, minorColor: '#9aa3ab', labelColor: TXT, majorLen: 32, minorLen: 16, majorW: 5
         }) + '</g>');
         s.push(k.text(1450, 300, k.u.speed, { size: 24, anchor: 'middle', fill: DIM }));
-        // temperatura no pe do velocimetro
         s.push(k.arcBar({ id: 'tempArc', cx: 1450, cy: 380, r: 175, a0: 215, a1: 145, w: 14, color: '#d9dee3', bg: '#23272c' }));
         s.push(k.icon('water', 1450, 522, DIM, null, 0.75));
         s.push(k.text(1360, 548, 'C', { size: 22, anchor: 'middle', fill: DIM }) + k.text(1540, 548, 'H', { size: 22, anchor: 'middle', fill: RED }));
@@ -58,7 +46,6 @@
         s.push(k.needle('rpm', 470, 380, -125, nd));
         s.push(k.needle('spd', 1450, 380, -125, nd));
 
-        // ---- display central ----
         s.push('<rect x="790" y="110" width="340" height="520" rx="22" fill="#050608" stroke="url(#v-chrome)" stroke-width="5"/>');
         s.push('<g class="lcd"><rect x="806" y="126" width="308" height="488" rx="12" fill="url(#v-tft)"/>');
         s.push(k.text(960, 172, 'VOLVO', { size: 30, anchor: 'middle', fill: '#cfd8e2', family: "Georgia, 'Times New Roman', serif", ls: 12 }));
@@ -79,21 +66,20 @@
         s.push('<text x="1090" y="585" text-anchor="end" font-size="26" fill="' + TXT + '"><tspan id="c-odo">0</tspan><tspan font-size="18" fill="' + DIM + '" dx="4">' + k.u.dist + '</tspan></text>');
         s.push('</g>');
 
-        // ---- luzes-espia (faixa superior e entre os mostradores) ----
-        s.push(k.tt('blinkerL', 720, 70, GREEN, 'c-blinkL'));
-        s.push(k.tt('blinkerR', 1200, 70, GREEN, 'c-blinkR'));
-        s.push(k.tt('hazard', 960, 70, RED, 'c-hazard'));
+        s.push(k.warningLight('blinkerL', 720, 70, GREEN, 'c-blinkL'));
+        s.push(k.warningLight('blinkerR', 1200, 70, GREEN, 'c-blinkR'));
+        s.push(k.warningLight('hazard', 960, 70, RED, 'c-hazard'));
         [['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', BLUE]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 810 + i * 50, 70, r[2], r[1], 0.8));
+            s.push(k.warningLight(r[0], 810 + i * 50, 70, r[2], r[1], 0.8));
         });
         [['beacon', 'c-beacon', AMBER], ['fuel', 'c-fuelWarn', AMBER], ['retarder', 'c-ret', '#fff']].forEach(function (r, i) {
-            s.push(k.tt(r[0], 1010 + i * 50, 70, r[2], r[1], 0.8));
+            s.push(k.warningLight(r[0], 1010 + i * 50, 70, r[2], r[1], 0.8));
         });
         [['parkBrake', 'c-pbrake', RED], ['brakeWarn', 'c-air', RED], ['oil', 'c-oil', RED]].forEach(function (r, i) {
-            s.push(k.tt(r[0], 740, 300 + i * 70, r[2], r[1], 0.9));
+            s.push(k.warningLight(r[0], 740, 300 + i * 70, r[2], r[1], 0.9));
         });
         [['water', 'c-water', RED], ['battery', 'c-batt', RED], ['motorBrake', 'c-mbrake', '#fff']].forEach(function (r, i) {
-            s.push(k.tt(r[0], 1180, 300 + i * 70, r[2], r[1], 0.9));
+            s.push(k.warningLight(r[0], 1180, 300 + i * 70, r[2], r[1], 0.9));
         });
         s.push('<g id="c-limit" class="tt" transform="translate(1720,110)"><circle r="40" fill="#fff" stroke="#e1251b" stroke-width="9"/>' +
             k.text(0, 13, '--', { id: 'c-limitVal', size: 36, anchor: 'middle', fill: '#111', weight: 700 }) + '</g>');
@@ -109,7 +95,7 @@
         k.setArc('tempArc', ((t.waterTemperature || 0) - 40) / 80);
         k.setAttr('tempArc', 'stroke', t.waterTemperatureWarningOn ? RED : '#d9dee3');
         k.setAttr('cruiseIcon', 'opacity', t.cruiseControlOn ? '1' : '0.4');
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: 1920, height: 720, build: build, render: render });

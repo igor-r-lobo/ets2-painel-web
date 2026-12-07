@@ -82,7 +82,6 @@
                     </archive>
                 </configuration>
             </plugin>
-            <!-- jar unico com todas as dependencias (usado pelo jpackage) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

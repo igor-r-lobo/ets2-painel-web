@@ -1,5 +1,4 @@
 <configuration>
-    <!-- arquivo de log ao lado do programa (definido em App.main) -->
     <property name="LOG_FILE" value="${ets2painelweb.logfile:-ets2-painel-web.log}"/>
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">

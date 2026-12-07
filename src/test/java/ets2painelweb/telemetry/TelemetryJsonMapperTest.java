@@ -9,10 +9,10 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class TelemetryMapperTest {
+class TelemetryJsonMapperTest {
 
-    private final TelemetryLayout layout = TelemetryLayout.get();
-    private final byte[] data = new byte[layout.size()];
+    private final TelemetryStructLayout layout = TelemetryStructLayout.get();
+    private final byte[] data = new byte[layout.totalBytes()];
     private final ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
 
     private void i32(String n, int v) { buf.putInt(layout.field(n).offset(), v); }
@@ -26,15 +26,15 @@ class TelemetryMapperTest {
     }
 
     private JsonNode map(boolean running) {
-        return TelemetryMapper.map(new RawTelemetry(layout, data), new TelemetryMapper.GameState(running, "ETS2"));
+        return TelemetryJsonMapper.toJson(new TelemetrySnapshot(layout, data), new TelemetryJsonMapper.GameProcessState(running, "ETS2"));
     }
 
     @Test
     void datasNoFormatoDaApi() {
-        assertEquals("0001-01-01T00:00:00Z", TelemetryMapper.secondsToDate(-5));
-        assertEquals("0001-01-01T03:01:40Z", TelemetryMapper.secondsToDate(10900));
-        assertEquals("0001-01-09T18:09:00Z", TelemetryMapper.minutesToDate(12609));
-        assertEquals("0001-02-15T00:00:00Z", TelemetryMapper.minutesToDate(45L * 1440));
+        assertEquals("0001-01-01T00:00:00Z", TelemetryJsonMapper.secondsSinceYearOneToIsoDate(-5));
+        assertEquals("0001-01-01T03:01:40Z", TelemetryJsonMapper.secondsSinceYearOneToIsoDate(10900));
+        assertEquals("0001-01-09T18:09:00Z", TelemetryJsonMapper.minutesSinceYearOneToIsoDate(12609));
+        assertEquals("0001-02-15T00:00:00Z", TelemetryJsonMapper.minutesSinceYearOneToIsoDate(45L * 1440));
     }
 
     @Test
@@ -105,7 +105,6 @@ class TelemetryMapperTest {
         assertTrue(r.at("/trailer1/present").asBoolean());
         assertEquals("derrick", r.at("/trailer1/id").asText());
         assertEquals(1, r.at("/trailer1/trailerNumber").asInt());
-        // a segunda so conta como acoplada se a primeira tambem estiver
         assertFalse(r.at("/trailer2/attached").asBoolean());
         u8("trailer0attached", 1);
         r = map(true);
@@ -116,7 +115,7 @@ class TelemetryMapperTest {
 
     @Test
     void textoSemTerminadorNaoQuebra() {
-        TelemetryLayout.Field f = layout.field("shifterType");
+        TelemetryStructLayout.Field f = layout.field("shifterType");
         for (int i = 0; i < f.count(); i++) buf.put(f.offset() + i, (byte) 'a');
         assertEquals(f.count(), map(true).at("/truck/shifterType").asText().length());
     }

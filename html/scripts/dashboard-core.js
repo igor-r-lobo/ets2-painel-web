@@ -341,16 +341,6 @@
                     }
                 };
 
-                // -------------------------------------------------------------
-                // Transporte dos dados: WebSocket com reconexao e fallback para HTTP
-                //
-                // WebSocket em /api/ws com laco "pull": o cliente envia "r" e o
-                // servidor responde com o JSON; a cada resposta o cliente pede a
-                // proxima. Se a conexao cair, reconecta em 1 s; enquanto o
-                // WebSocket nao estiver aberto (ou se o navegador/rede nao o
-                // suportar), os dados vem por polling REST de /api/ets2/telemetry.
-                // -------------------------------------------------------------
-
                 Dashboard.prototype.connect = function () {
                     var _this = this;
                     if (this.unloading)
@@ -392,14 +382,11 @@
                         _this.ws = null;
                         if (_this.unloading)
                             return;
-                        // enquanto o WebSocket nao volta, os dados seguem por REST
                         _this.startPolling();
                         _this.reconnectAfterDelay();
                     };
                     ws.onerror = function () {
-                        // o onclose vem logo em seguida e cuida da reconexao
                     };
-                    // vigia: sem resposta por alguns segundos = conexao travada
                     if (!this.watchdog) {
                         this.watchdog = setInterval(function () {
                             var s = _this.ws;

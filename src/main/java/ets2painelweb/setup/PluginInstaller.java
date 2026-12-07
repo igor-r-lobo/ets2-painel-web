@@ -14,99 +14,97 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 
-/**
- * Instala o plugin de telemetria (ets2-telemetry-server.dll) em
- * &lt;jogo&gt;\bin\win_x64\plugins.
- */
 public final class PluginInstaller {
 
     private static final Logger LOG = LoggerFactory.getLogger(PluginInstaller.class);
 
-    /** Valor gravado em settings.json quando o usuario nao tem o jogo. */
-    public static final String SKIPPED = "N/A";
+    public static final String GAME_NOT_OWNED_PATH_MARKER = "N/A";
     public static final String DLL_NAME = "ets2-telemetry-server.dll";
+    public static final String BACKUP_NAME_AFTER_UNINSTALL = DLL_NAME.replace(".dll", ".bak");
 
     public enum Game {
         ETS2("ETS2", "Euro Truck Simulator 2"),
         ATS("ATS", "American Truck Simulator");
 
         public final String shortName;
-        public final String dirName;
+        public final String steamFolderName;
 
-        Game(String shortName, String dirName) {
+        Game(String shortName, String steamFolderName) {
             this.shortName = shortName;
-            this.dirName = dirName;
+            this.steamFolderName = steamFolderName;
         }
     }
 
-    private final Path localDll;
+    private final Path bundledDll;
 
-    public PluginInstaller(Path localDll) {
-        this.localDll = localDll;
+    public PluginInstaller(Path bundledDll) {
+        this.bundledDll = bundledDll;
     }
 
-    public static boolean isGamePathValid(Path gamePath) {
+    public static boolean isGameFolder(Path gamePath) {
         return gamePath != null
                 && Files.isRegularFile(gamePath.resolve("base.scs"))
                 && Files.isDirectory(gamePath.resolve("bin"));
     }
 
-    public static boolean isSkipped(String path) {
-        return SKIPPED.equals(path);
+    public static boolean isMarkedAsNotOwned(String gamePath) {
+        return GAME_NOT_OWNED_PATH_MARKER.equals(gamePath);
     }
 
-    public static Path pluginFile(Path gamePath) {
+    public static Path pluginDllInsideGame(Path gamePath) {
         return gamePath.resolve("bin").resolve("win_x64").resolve("plugins").resolve(DLL_NAME);
     }
 
-    /** true se o caminho foi pulado ou se o plugin instalado e identico ao nosso. */
-    public boolean isPluginValid(String gamePath) {
-        if (isSkipped(gamePath)) return true;
+    public boolean isUpToDateOrGameNotOwned(String gamePath) {
+        if (isMarkedAsNotOwned(gamePath)) return true;
         if (gamePath == null || gamePath.isBlank()) return false;
-        Path g = Paths.get(gamePath);
-        if (!isGamePathValid(g)) return false;
-        Path installed = pluginFile(g);
+        Path game = Paths.get(gamePath);
+        if (!isGameFolder(game)) return false;
+        Path installed = pluginDllInsideGame(game);
         try {
-            return Files.isRegularFile(installed) && md5(installed).equals(md5(localDll));
+            return Files.isRegularFile(installed) && md5Hex(installed).equals(md5Hex(bundledDll));
         } catch (IOException e) {
             return false;
         }
     }
 
     public void install(Path gamePath) throws IOException {
-        Path target = pluginFile(gamePath);
+        Path target = pluginDllInsideGame(gamePath);
         LOG.info("Copiando plugin para {}", target);
         try {
             Files.createDirectories(target.getParent());
-            Files.copy(localDll, target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AccessDeniedException e) {
-            // pasta protegida (ex.: Program Files): copia como administrador
-            int code = Elevated.runAsAdmin("cmd.exe", List.of("/c",
-                    "mkdir \"" + target.getParent() + "\" 2>nul & copy /y \"" + localDll + "\" \"" + target + "\""));
-            if (code != 0 || !Files.isRegularFile(target))
-                throw new IOException("Sem permissao para copiar o plugin para " + target, e);
+            Files.copy(bundledDll, target, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AccessDeniedException protectedFolder) {
+            copyAsAdministrator(target, protectedFolder);
         }
     }
 
-    /** Desinstala renomeando o plugin para .bak (pode ser restaurado). */
-    public void uninstall(String gamePath) throws IOException {
-        if (isSkipped(gamePath) || gamePath == null || gamePath.isBlank()) return;
-        Path dll = pluginFile(Paths.get(gamePath));
+    private void copyAsAdministrator(Path target, AccessDeniedException cause) throws IOException {
+        int exitCode = WindowsCommandRunner.runAsAdministratorWithUacPromptAndWait("cmd.exe", List.of("/c",
+                "mkdir \"" + target.getParent() + "\" 2>nul & copy /y \"" + bundledDll + "\" \"" + target + "\""));
+        if (exitCode != 0 || !Files.isRegularFile(target))
+            throw new IOException("Sem permissao para copiar o plugin para " + target, cause);
+    }
+
+    public void uninstallByRenamingToBackup(String gamePath) throws IOException {
+        if (isMarkedAsNotOwned(gamePath) || gamePath == null || gamePath.isBlank()) return;
+        Path dll = pluginDllInsideGame(Paths.get(gamePath));
         if (!Files.exists(dll)) return;
-        Path bak = dll.resolveSibling(DLL_NAME.replace(".dll", ".bak"));
+        Path backup = dll.resolveSibling(BACKUP_NAME_AFTER_UNINSTALL);
         LOG.info("Removendo plugin de {}", dll);
         try {
-            Files.move(dll, bak, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(dll, backup, StandardCopyOption.REPLACE_EXISTING);
         } catch (AccessDeniedException e) {
-            int code = Elevated.runAsAdmin("cmd.exe", List.of("/c", "move /y \"" + dll + "\" \"" + bak + "\""));
-            if (code != 0) throw new IOException("Sem permissao para remover " + dll, e);
+            int exitCode = WindowsCommandRunner.runAsAdministratorWithUacPromptAndWait("cmd.exe",
+                    List.of("/c", "move /y \"" + dll + "\" \"" + backup + "\""));
+            if (exitCode != 0) throw new IOException("Sem permissao para remover " + dll, e);
         }
     }
 
-    static String md5(Path file) throws IOException {
+    static String md5Hex(Path file) throws IOException {
         try {
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            return HexFormat.of().formatHex(md.digest(Files.readAllBytes(file)));
+            MessageDigest md5 = MessageDigest.getInstance("MD5");
+            return HexFormat.of().formatHex(md5.digest(Files.readAllBytes(file)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

@@ -1,16 +1,6 @@
-//
-// T Dashboard 4 (multimarca) - skin do ETS2 Painel Web (cluster-kit)
-//
-// Visual moderno que muda de cor conforme a marca do caminhao em uso
-// (Volvo, Scania, MAN, DAF, Mercedes, Renault, Iveco, Peterbilt, Kenworth...):
-// a cor de destaque vira a variavel CSS --brand, usada no painel e na barra
-// de teclas. Anel de velocidade, barra de rotacao e cartoes de informacao.
-//
-
 (function () {
     var TXT = '#f4f6f8', DIM = '#8b939c', CARD = '#121518', LINE = '#22272d', RED = '#ff4433', GREEN = '#3bd67f', BLUE = '#4d8dff', AMBER = '#ffb020';
 
-    // cor de destaque por marca (truck.id ou truck.make)
     var BRANDS = {
         volvo: '#2f7fe0', scania: '#e0262f', man: '#e4003d', daf: '#2d6fd6', mercedes: '#c7cdd3',
         renault: '#ffcc00', iveco: '#1f7fd6', peterbilt: '#e8261e', kenworth: '#e33b2f', freightliner: '#2f9be0',
@@ -46,7 +36,6 @@
         s.push('<rect width="1920" height="720" rx="36" fill="#07080a"/>');
         s.push('<path d="M0,0 L760,0 L520,720 L0,720 Z" fill="url(#t-band)"/>');
 
-        // ---- anel de velocidade ----
         var cx = 320, cy = 360;
         s.push('<circle cx="' + cx + '" cy="' + cy + '" r="290" fill="#0b0d10" stroke="' + LINE + '" stroke-width="2"/>');
         s.push('<path d="' + k.arcPath(cx, cy, 255, -135, 135) + '" fill="none" stroke="#1d2228" stroke-width="30" stroke-linecap="round"/>');
@@ -61,7 +50,6 @@
         s.push('<g id="c-limit" class="tt" transform="translate(' + cx + ',' + (cy - 140) + ')"><circle r="38" fill="#fff" stroke="#e1251b" stroke-width="8"/>' +
             k.text(0, 12, '--', { id: 'c-limitVal', size: 32, anchor: 'middle', fill: '#111', weight: 700 }) + '</g>');
 
-        // ---- marca / modelo + rotacao ----
         s.push(k.text(680, 92, '--', { id: 'c-truckName', size: 56, fill: TXT, weight: 800, cls: 'acc-f' }));
         s.push('<text x="1880" y="92" text-anchor="end" font-size="44" fill="' + TXT + '" font-weight="300"><tspan id="c-clock">--:--</tspan> <tspan id="c-weekday" font-size="26" fill="' + DIM + '"></tspan></text>');
         s.push('<rect x="680" y="125" width="1200" height="34" rx="17" fill="#15191d"/>');
@@ -69,14 +57,12 @@
         s.push('<rect x="' + (680 + 1200 * 2300 / 3000) + '" y="125" width="' + (1200 * 700 / 3000) + '" height="34" rx="0" fill="' + RED + '" opacity="0.25"/>');
         s.push('<text x="1880" y="196" text-anchor="end" font-size="28" fill="' + TXT + '"><tspan id="c-rpmVal">0</tspan><tspan fill="' + DIM + '" font-size="20"> rpm</tspan></text>');
 
-        // ---- luzes-espia ----
         var lights = [['blinkerL', 'c-blinkL', GREEN], ['parking', 'c-park', GREEN], ['lowBeam', 'c-low', GREEN], ['highBeam', 'c-high', BLUE],
             ['beacon', 'c-beacon', AMBER], ['hazard', 'c-hazard', RED], ['parkBrake', 'c-pbrake', RED], ['brakeWarn', 'c-air', RED],
             ['oil', 'c-oil', RED], ['water', 'c-water', RED], ['battery', 'c-batt', RED], ['fuel', 'c-fuelWarn', AMBER],
             ['retarder', 'c-ret', '#fff'], ['motorBrake', 'c-mbrake', '#fff'], ['blinkerR', 'c-blinkR', GREEN]];
-        lights.forEach(function (r, i) { s.push(k.tt(r[0], 700 + i * 52, 186, r[2], r[1], 0.7, 'dim')); });
+        lights.forEach(function (r, i) { s.push(k.warningLight(r[0], 700 + i * 52, 186, r[2], r[1], 0.7, 'dim')); });
 
-        // ---- cartoes ----
         var cw = 386, ch = 225, x0 = 680, y0 = 225, g = 21;
         card(s, x0, y0, cw, ch, 'COMBUSTÍVEL', 'fuel', k);
         s.push(big(x0 + 30, y0 + 125, 'c-fuelPct', ''));
@@ -127,7 +113,7 @@
         k.setBar('fuelBar', k.fuelFrac(t));
         k.setAttr('fuelBar', 'fill', t.fuelWarningOn ? AMBER : '#fff');
         k.setBar('routeBar', (data.derived || {}).routeProgress || 0);
-        k.updateCommon(data);
+        k.fillStandardTextsAndWarningLights(data);
     };
 
     Cluster.create({ width: 1920, height: 720, build: build, render: render });

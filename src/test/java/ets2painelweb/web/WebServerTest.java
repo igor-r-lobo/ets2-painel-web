@@ -3,10 +3,10 @@ package ets2painelweb.web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ets2painelweb.config.AppConfig;
-import ets2painelweb.keys.KeyMap;
+import ets2painelweb.keys.KeyActionWhitelist;
 import ets2painelweb.keys.KeySender;
-import ets2painelweb.keys.KeyService;
-import ets2painelweb.telemetry.TelemetryService;
+import ets2painelweb.keys.GameKeyPressService;
+import ets2painelweb.telemetry.TelemetryJsonSource;
 import io.javalin.testtools.JavalinTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,18 +44,18 @@ class WebServerTest {
 
         Properties p = new Properties();
         p.setProperty("UseTestTelemetry", "true");
-        AppConfig config = AppConfig.of(home, p);
+        AppConfig config = AppConfig.fromProperties(home, p);
         KeySender sender = new KeySender() {
-            @Override public void press(int scancode, int pressMs, int releaseMs) { presses++; }
-            @Override public String foregroundProcess() { return foreground; }
+            @Override public void pressAndRelease(int scancode, int holdMs, int pauseAfterReleaseMs) { presses++; }
+            @Override public String foregroundProcessNameLowercaseWithoutExe() { return foreground; }
         };
-        KeyService keys = new KeyService(KeyMap.defaults(), sender, config);
-        server = new WebServer(config.htmlDir(), new TelemetryService(config), keys, "9.9.9");
+        GameKeyPressService keys = new GameKeyPressService(KeyActionWhitelist.defaults(), sender, config);
+        server = new WebServer(config.htmlDir(), new TelemetryJsonSource(config), keys, "9.9.9");
     }
 
     @Test
     void indexComVersao() {
-        JavalinTest.test(server.javalin(), (s, c) -> {
+        JavalinTest.test(server.javalinForTests(), (s, c) -> {
             var r = c.get("/");
             assertEquals(200, r.code());
             assertEquals("<p>versao 9.9.9</p>", r.body().string());
@@ -64,7 +64,7 @@ class WebServerTest {
 
     @Test
     void listaDeSkins() {
-        JavalinTest.test(server.javalin(), (s, c) -> {
+        JavalinTest.test(server.javalinForTests(), (s, c) -> {
             JsonNode n = JSON.readTree(c.get("/config.json").body().string());
             assertEquals("teste", n.at("/skins/0/name").asText());
             assertEquals(1, n.get("skins").size());
@@ -73,7 +73,7 @@ class WebServerTest {
 
     @Test
     void arquivosEstaticosSemSairDaPasta() {
-        JavalinTest.test(server.javalin(), (s, c) -> {
+        JavalinTest.test(server.javalinForTests(), (s, c) -> {
             var css = c.get("/skins/teste/dashboard.css");
             assertEquals(200, css.code());
             assertTrue(css.header("Content-Type").startsWith("text/css"));
@@ -85,7 +85,7 @@ class WebServerTest {
 
     @Test
     void telemetriaDoArquivoDeTeste() {
-        JavalinTest.test(server.javalin(), (s, c) -> {
+        JavalinTest.test(server.javalinForTests(), (s, c) -> {
             var r = c.get(WebServer.TELEMETRY_PATH);
             assertEquals(200, r.code());
             assertTrue(JSON.readTree(r.body().string()).at("/game/connected").asBoolean());
@@ -95,7 +95,7 @@ class WebServerTest {
 
     @Test
     void botoes() {
-        JavalinTest.test(server.javalin(), (s, c) -> {
+        JavalinTest.test(server.javalinForTests(), (s, c) -> {
             JsonNode ping = JSON.readTree(c.get("/api/keys/ping").body().string());
             assertTrue(ping.get("ok").asBoolean());
             assertTrue(ping.get("jogoEmFoco").asBoolean());

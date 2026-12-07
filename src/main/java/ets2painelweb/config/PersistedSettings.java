@@ -10,14 +10,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Preferencias gravadas pelo programa (config/settings.json): pastas dos jogos,
- * interface de rede escolhida etc.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public final class Settings {
+public final class PersistedSettings {
 
-    private static final Logger LOG = LoggerFactory.getLogger(Settings.class);
+    private static final Logger LOG = LoggerFactory.getLogger(PersistedSettings.class);
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     public String ets2GamePath;
@@ -27,18 +23,18 @@ public final class Settings {
 
     private transient Path file;
 
-    public static Settings load(Path file) {
-        Settings s = null;
+    public static PersistedSettings load(Path file) {
+        PersistedSettings settings = null;
         if (Files.exists(file)) {
             try {
-                s = JSON.readValue(file.toFile(), Settings.class);
+                settings = JSON.readValue(file.toFile(), PersistedSettings.class);
             } catch (IOException e) {
                 LOG.warn("settings.json invalido, usando padroes: {}", e.getMessage());
             }
         }
-        if (s == null) s = new Settings();
-        s.file = file;
-        return s;
+        if (settings == null) settings = new PersistedSettings();
+        settings.file = file;
+        return settings;
     }
 
     public synchronized void save() {

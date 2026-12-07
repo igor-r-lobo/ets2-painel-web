@@ -7,13 +7,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class TelemetryLayoutTest {
+class TelemetryStructLayoutTest {
 
-    private final TelemetryLayout layout = TelemetryLayout.get();
+    private final TelemetryStructLayout layout = TelemetryStructLayout.get();
 
     @Test
     void tamanhoIgualAoDaStructCSharp() {
-        assertEquals(21520, layout.size());
+        assertEquals(21520, layout.totalBytes());
     }
 
     @Test
@@ -28,14 +28,14 @@ class TelemetryLayoutTest {
 
     @Test
     void camposNaoSeSobrepoemECabemNaStruct() {
-        List<TelemetryLayout.Field> fields = layout.fields().values().stream()
-                .sorted(Comparator.comparingInt(TelemetryLayout.Field::offset)).toList();
+        List<TelemetryStructLayout.Field> fields = layout.fields().values().stream()
+                .sorted(Comparator.comparingInt(TelemetryStructLayout.Field::offset)).toList();
         int end = 0;
-        for (TelemetryLayout.Field f : fields) {
+        for (TelemetryStructLayout.Field f : fields) {
             assertTrue(f.offset() >= end, "sobreposicao em " + f.name());
             end = f.offset() + f.byteSize();
         }
-        assertTrue(end <= layout.size());
+        assertTrue(end <= layout.totalBytes());
     }
 
     @Test

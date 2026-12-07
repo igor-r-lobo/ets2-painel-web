@@ -1,88 +1,87 @@
 package ets2painelweb;
 
-import ets2painelweb.broadcast.Broadcaster;
+import ets2painelweb.broadcast.TelemetryBroadcaster;
 import ets2painelweb.config.AppConfig;
-import ets2painelweb.config.Settings;
-import ets2painelweb.keys.KeyMap;
-import ets2painelweb.keys.KeyService;
-import ets2painelweb.keys.WindowsKeySender;
-import ets2painelweb.setup.SetupFlow;
-import ets2painelweb.telemetry.TelemetryService;
+import ets2painelweb.config.PersistedSettings;
+import ets2painelweb.keys.GameKeyPressService;
+import ets2painelweb.keys.KeyActionWhitelist;
+import ets2painelweb.keys.WindowsScancodeKeySender;
+import ets2painelweb.setup.FirstRunSetup;
+import ets2painelweb.telemetry.TelemetryJsonSource;
+import ets2painelweb.ui.Ipv4NetworkInterface;
 import ets2painelweb.ui.MainWindow;
 import ets2painelweb.web.WebServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
-/**
- * ETS2 Painel Web Telemetry Server: telemetria do ETS2/ATS + botoes do painel em um so programa.
- *
- * Argumentos:
- *   -uninstall          remove o plugin dos jogos e a regra de firewall e sai
- *   --sem-janela        roda so no console (sem janela/bandeja e sem assistente de instalacao)
- *   --qualquer-janela   envia teclas para qualquer janela ativa (somente testes)
- *   --porta=N           usa outra porta nesta execucao
- *   --dados-teste       usa Ets2TestTelemetry.json em vez do jogo (criar/testar skins)
- */
 public final class App {
+
+    public static final String ARG_UNINSTALL = "-uninstall";
+    public static final String ARG_UNINSTALL_PT = "--desinstalar";
+    public static final String ARG_CONSOLE_ONLY_NO_WINDOW = "--sem-janela";
+    public static final String ARG_SEND_KEYS_TO_ANY_WINDOW = "--qualquer-janela";
+    public static final String ARG_PORT_PREFIX = "--porta=";
+    public static final String ARG_USE_TEST_TELEMETRY_FILE = "--dados-teste";
 
     private static Logger log;
 
     private App() {}
 
     public static void main(String[] args) throws Exception {
-        List<String> a = Arrays.asList(args);
-        Path home = AppConfig.detectHome();
-        System.setProperty("ets2painelweb.logfile", home.resolve("ets2-painel-web.log").toString());
+        List<String> arguments = Arrays.asList(args);
+        Path programDirectory = AppConfig.detectProgramDirectory();
+        System.setProperty("ets2painelweb.logfile", programDirectory.resolve("ets2-painel-web.log").toString());
         log = LoggerFactory.getLogger(App.class);
-        log.info("Iniciando ETS2 Painel Web {} em {} (Java {}, {})", AppConfig.version(), home,
+        log.info("Iniciando ETS2 Painel Web {} em {} (Java {}, {})", AppConfig.version(), programDirectory,
                 System.getProperty("java.version"), System.getProperty("os.name"));
 
-        AppConfig config = loadConfig(home, a);
-        Settings settings = Settings.load(config.settingsFile());
-        boolean headless = a.contains("--sem-janela") || java.awt.GraphicsEnvironment.isHeadless();
+        AppConfig config = loadConfigWithCommandLineOverrides(programDirectory, arguments);
+        PersistedSettings settings = PersistedSettings.load(config.settingsFile());
+        boolean consoleOnly = arguments.contains(ARG_CONSOLE_ONLY_NO_WINDOW) || java.awt.GraphicsEnvironment.isHeadless();
 
-        if (!headless) {
+        if (!consoleOnly) {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception ignored) {
             }
         }
 
-        if (a.contains("-uninstall") || a.contains("--desinstalar")) {
-            SwingUtilities.invokeAndWait(() -> new SetupFlow(config, settings).uninstall(null));
+        if (arguments.contains(ARG_UNINSTALL) || arguments.contains(ARG_UNINSTALL_PT)) {
+            SwingUtilities.invokeAndWait(() -> new FirstRunSetup(config, settings).uninstallPluginsAndFirewallRule(null));
             System.exit(0);
         }
 
-        if (!headless) {
-            SetupFlow setup = new SetupFlow(config, settings);
-            if (!setup.isComplete()) SwingUtilities.invokeAndWait(() -> setup.run(null, false));
+        if (!consoleOnly) {
+            FirstRunSetup setup = new FirstRunSetup(config, settings);
+            if (!setup.isComplete()) SwingUtilities.invokeAndWait(() -> setup.installMissing(null, false));
         }
 
-        TelemetryService telemetry = new TelemetryService(config);
-        KeyMap keyMap;
+        TelemetryJsonSource telemetry = new TelemetryJsonSource(config);
+        KeyActionWhitelist whitelist;
         try {
-            keyMap = KeyMap.load(config.keysFile());
+            whitelist = KeyActionWhitelist.load(config.keysFile());
         } catch (Exception e) {
             log.error("keys.json invalido, usando teclas padrao", e);
-            keyMap = KeyMap.defaults();
+            whitelist = KeyActionWhitelist.defaults();
         }
-        KeyService keys = new KeyService(keyMap, new WindowsKeySender(), config);
+        GameKeyPressService keys = new GameKeyPressService(whitelist, new WindowsScancodeKeySender(), config);
         WebServer web = new WebServer(config, telemetry, keys);
         try {
             web.start(config.port());
         } catch (Exception e) {
             log.error("Falha ao abrir a porta {}", config.port(), e);
-            fatal(headless, "Nao foi possivel abrir a porta " + config.port() + ".\n"
+            showFatalErrorAndExit(consoleOnly, "Nao foi possivel abrir a porta " + config.port() + ".\n"
                     + "Ja existe outro programa (ou outra copia deste) usando a porta?\n\n" + e.getMessage());
             return;
         }
-        Broadcaster broadcaster = new Broadcaster(config, telemetry);
+        TelemetryBroadcaster broadcaster = new TelemetryBroadcaster(config, telemetry);
         broadcaster.start();
 
         Runnable shutdown = () -> {
@@ -92,60 +91,61 @@ public final class App {
             telemetry.close();
         };
 
-        if (headless) {
-            keys.addListener(System.out::println);
+        if (consoleOnly) {
+            keys.addKeyPressLogListener(System.out::println);
             Runtime.getRuntime().addShutdownHook(new Thread(shutdown));
             System.out.println("ETS2 Painel Web rodando na porta " + config.port() + ". Ctrl+C para sair.");
-            for (var n : ets2painelweb.ui.NetworkInfo.active())
-                System.out.println("   http://" + n.ip() + ":" + config.port() + "/   (" + n.name() + ")");
+            for (var network : Ipv4NetworkInterface.listActiveLocalNetworkFirst())
+                System.out.println("   http://" + network.ip() + ":" + config.port() + "/   (" + network.name() + ")");
             return;
         }
 
         SwingUtilities.invokeLater(() -> {
-            MainWindow[] win = new MainWindow[1];
-            SetupFlow setup = new SetupFlow(config, settings);
+            MainWindow[] window = new MainWindow[1];
+            FirstRunSetup setup = new FirstRunSetup(config, settings);
             Runnable exit = () -> {
-                win[0].removeTray();
-                win[0].dispose();
+                window[0].removeTrayIcon();
+                window[0].dispose();
                 shutdown.run();
                 System.exit(0);
             };
-            win[0] = new MainWindow(config, settings, telemetry, keys,
-                    () -> setup.run(win[0], true),
+            window[0] = new MainWindow(config, settings, telemetry, keys,
+                    () -> setup.installMissing(window[0], true),
                     () -> {
-                        int r = JOptionPane.showConfirmDialog(win[0],
+                        int answer = JOptionPane.showConfirmDialog(window[0],
                                 "Remover o plugin de telemetria dos jogos e a regra de firewall?",
                                 "Desinstalar", JOptionPane.YES_NO_OPTION);
-                        if (r == JOptionPane.YES_OPTION) setup.uninstall(win[0]);
+                        if (answer == JOptionPane.YES_OPTION) setup.uninstallPluginsAndFirewallRule(window[0]);
                     },
                     exit);
-            win[0].setVisible(true);
+            window[0].setVisible(true);
         });
     }
 
-    private static AppConfig loadConfig(Path home, List<String> args) throws Exception {
-        AppConfig base = AppConfig.load(home);
-        String port = args.stream().filter(s -> s.startsWith("--porta=")).map(s -> s.substring(8)).findFirst().orElse(null);
-        boolean anyWindow = args.contains("--qualquer-janela");
-        boolean testData = args.contains("--dados-teste");
-        if (port == null && !anyWindow && !testData) return base;
-        // reaplica as propriedades com as sobreposicoes da linha de comando
-        Properties p = new Properties();
-        try (var r = java.nio.file.Files.newBufferedReader(home.resolve("config").resolve("app.properties"))) {
-            p.load(r);
+    private static AppConfig loadConfigWithCommandLineOverrides(Path programDirectory, List<String> arguments) throws Exception {
+        AppConfig fromFile = AppConfig.loadFromProgramDirectory(programDirectory);
+        String port = arguments.stream().filter(s -> s.startsWith(ARG_PORT_PREFIX))
+                .map(s -> s.substring(ARG_PORT_PREFIX.length())).findFirst().orElse(null);
+        boolean anyWindow = arguments.contains(ARG_SEND_KEYS_TO_ANY_WINDOW);
+        boolean testData = arguments.contains(ARG_USE_TEST_TELEMETRY_FILE);
+        if (port == null && !anyWindow && !testData) return fromFile;
+
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(AppConfig.propertiesFile(programDirectory))) {
+            properties.load(reader);
         } catch (Exception ignored) {
         }
-        if (port != null) p.setProperty("Port", port);
-        if (anyWindow) p.setProperty("KeysAnyWindow", "true");
-        if (testData) p.setProperty("UseTestTelemetry", "true");
-        return AppConfig.of(home, p);
+        if (port != null) properties.setProperty("Port", port);
+        if (anyWindow) properties.setProperty("KeysAnyWindow", "true");
+        if (testData) properties.setProperty("UseTestTelemetry", "true");
+        return AppConfig.fromProperties(programDirectory, properties);
     }
 
-    private static void fatal(boolean headless, String msg) {
-        if (headless) {
-            System.err.println(msg);
+    private static void showFatalErrorAndExit(boolean consoleOnly, String message) {
+        if (consoleOnly) {
+            System.err.println(message);
         } else {
-            JOptionPane.showMessageDialog(null, msg, "ETS2 Painel Web", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, message, "ETS2 Painel Web", JOptionPane.ERROR_MESSAGE);
         }
         System.exit(1);
     }

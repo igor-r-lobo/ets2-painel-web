@@ -1,15 +1,12 @@
-# build
 target/
 dist/
 *.class
 tools/layout-gen/*.exe
 
-# execucao
 *.log
 logs/
 settings.json
 
-# IDEs
 .idea/
 *.iml
 .vscode/

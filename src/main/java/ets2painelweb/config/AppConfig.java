@@ -9,9 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
 
-/**
- * Configuracao lida de config/app.properties.
- */
 public final class AppConfig {
 
     private final Path home;
@@ -26,51 +23,51 @@ public final class AppConfig {
     private final String broadcastUserId;
     private final String broadcastUserPassword;
 
-    private AppConfig(Path home, Properties p) {
+    private AppConfig(Path home, Properties properties) {
         this.home = home;
-        this.port = intProp(p, "Port", 25555, 1, 65535);
-        this.useTestTelemetry = Boolean.parseBoolean(p.getProperty("UseTestTelemetry", "false").trim());
-        this.keysLanOnly = Boolean.parseBoolean(p.getProperty("KeysLanOnly", "true").trim());
-        this.keysAnyWindow = Boolean.parseBoolean(p.getProperty("KeysAnyWindow", "false").trim());
-        this.keyPressMs = intProp(p, "KeyPressMs", 80, 10, 2000);
-        this.keyReleaseMs = intProp(p, "KeyReleaseMs", 40, 0, 2000);
-        this.broadcastUrl = p.getProperty("BroadcastUrl", "").trim();
-        this.broadcastRateSeconds = intProp(p, "BroadcastRate", 10, 1, 86400);
-        this.broadcastUserId = p.getProperty("BroadcastUserId", "");
-        this.broadcastUserPassword = p.getProperty("BroadcastUserPassword", "");
+        this.port = clampedIntProperty(properties, "Port", 25555, 1, 65535);
+        this.useTestTelemetry = Boolean.parseBoolean(properties.getProperty("UseTestTelemetry", "false").trim());
+        this.keysLanOnly = Boolean.parseBoolean(properties.getProperty("KeysLanOnly", "true").trim());
+        this.keysAnyWindow = Boolean.parseBoolean(properties.getProperty("KeysAnyWindow", "false").trim());
+        this.keyPressMs = clampedIntProperty(properties, "KeyPressMs", 80, 10, 2000);
+        this.keyReleaseMs = clampedIntProperty(properties, "KeyReleaseMs", 40, 0, 2000);
+        this.broadcastUrl = properties.getProperty("BroadcastUrl", "").trim();
+        this.broadcastRateSeconds = clampedIntProperty(properties, "BroadcastRate", 10, 1, 86400);
+        this.broadcastUserId = properties.getProperty("BroadcastUserId", "");
+        this.broadcastUserPassword = properties.getProperty("BroadcastUserPassword", "");
     }
 
-    /** Carrega a configuracao a partir da pasta do programa. */
-    public static AppConfig load(Path home) throws IOException {
-        Properties p = new Properties();
-        Path file = home.resolve("config").resolve("app.properties");
+    public static Path propertiesFile(Path programDirectory) {
+        return programDirectory.resolve("config").resolve("app.properties");
+    }
+
+    public static AppConfig loadFromProgramDirectory(Path programDirectory) throws IOException {
+        Properties properties = new Properties();
+        Path file = propertiesFile(programDirectory);
         if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                p.load(r);
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                properties.load(reader);
             }
         }
-        return new AppConfig(home, p);
+        return new AppConfig(programDirectory, properties);
     }
 
-    /** Configuracao a partir de propriedades em memoria (testes). */
-    public static AppConfig of(Path home, Properties p) {
-        return new AppConfig(home, p);
+    public static AppConfig fromProperties(Path programDirectory, Properties properties) {
+        return new AppConfig(programDirectory, properties);
     }
 
-    /**
-     * Pasta do programa: -Dets2painelweb.home, ou a pasta do .exe (jpackage), ou a pasta atual.
-     */
-    public static Path detectHome() {
-        String h = System.getProperty("ets2painelweb.home");
-        if (h != null && !h.isBlank()) return Paths.get(h).toAbsolutePath();
-        String exe = System.getProperty("jpackage.app-path");
-        if (exe != null && !exe.isBlank()) return Paths.get(exe).toAbsolutePath().getParent();
+    public static Path detectProgramDirectory() {
+        String explicitHome = System.getProperty("ets2painelweb.home");
+        if (explicitHome != null && !explicitHome.isBlank()) return Paths.get(explicitHome).toAbsolutePath();
+        String packagedExecutable = System.getProperty("jpackage.app-path");
+        if (packagedExecutable != null && !packagedExecutable.isBlank())
+            return Paths.get(packagedExecutable).toAbsolutePath().getParent();
         return Paths.get("").toAbsolutePath();
     }
 
     public static String version() {
-        String v = AppConfig.class.getPackage().getImplementationVersion();
-        if (v != null) return v;
+        String manifestVersion = AppConfig.class.getPackage().getImplementationVersion();
+        if (manifestVersion != null) return manifestVersion;
         try (InputStream in = AppConfig.class.getResourceAsStream("/version.txt")) {
             if (in != null) return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
         } catch (IOException ignored) {
@@ -78,12 +75,12 @@ public final class AppConfig {
         return "dev";
     }
 
-    private static int intProp(Properties p, String key, int def, int min, int max) {
+    private static int clampedIntProperty(Properties properties, String key, int defaultValue, int min, int max) {
         try {
-            int v = Integer.parseInt(p.getProperty(key, String.valueOf(def)).trim());
-            return Math.max(min, Math.min(max, v));
+            int value = Integer.parseInt(properties.getProperty(key, String.valueOf(defaultValue)).trim());
+            return Math.max(min, Math.min(max, value));
         } catch (NumberFormatException e) {
-            return def;
+            return defaultValue;
         }
     }
 

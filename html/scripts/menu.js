@@ -45,7 +45,7 @@
                     this.config.reload(serverIp, function () {
                         $serverStatus.removeClass('disconnected').addClass('connected').html(Telemetry.Strings.connected);
                         _this.buildSkinTable(_this.config.skins);
-                        _this.checkGame();
+                        _this.showWhetherGameIsConnected();
                     }, function () {
                         $serverStatus.removeClass('connected').addClass('disconnected').html(Telemetry.Strings.disconnected);
                         _this.buildSkinTable(_this.config.skins);
@@ -53,8 +53,7 @@
                     });
                 };
 
-                // teste da telemetria: mostra se o jogo esta aberto no PC
-                Menu.prototype.checkGame = function () {
+                Menu.prototype.showWhetherGameIsConnected = function () {
                     var $serverStatus = $('.server-status');
                     $.ajax({
                         url: Telemetry.Configuration.getUrl('/api/ets2/telemetry'),

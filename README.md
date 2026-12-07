@@ -1,156 +1,162 @@
 # ets2-painel-web
 
-Painel de instrumentos do caminhão no **celular ou tablet** para **Euro Truck Simulator 2 (ETS2)** e **American Truck Simulator (ATS)**, com **botões físicos virtuais** que acionam o jogo no PC: freio de mão, pisca-alerta, limpador de para-brisa, engate da carreta, Start/Stop do motor e OK.
+[![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
+[![Português (BR)](https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-green.svg)](README.pt-BR.md)
 
-O painel abre direto no navegador (não precisa instalar app) e se adapta à tela: em pé, deitado, celular, tablet ou monitor.
+A truck instrument cluster on your **phone or tablet** for **Euro Truck Simulator 2 (ETS2)** and **American Truck Simulator (ATS)**, with **virtual physical buttons** that control the game on your PC: parking brake, hazard lights, windshield wipers, trailer coupling, engine Start/Stop and OK.
+
+The dashboard opens right in the browser (no app to install) and adapts to the screen: portrait, landscape, phone, tablet or monitor.
+
+> The program's window and the dashboards are in Brazilian Portuguese.
 
 ---
 
-## Sumário
+## Contents
 
-- [Sistemas compatíveis](#sistemas-compatíveis)
-- [Como funciona](#como-funciona)
-- [Instalação e primeiro uso](#instalação-e-primeiro-uso)
-- [Configurando os botões para as teclas do seu jogo](#configurando-os-botões-para-as-teclas-do-seu-jogo)
-- [Outras configurações](#outras-configurações)
-- [Opções de linha de comando](#opções-de-linha-de-comando)
-- [Solução de problemas](#solução-de-problemas)
+- [Supported systems](#supported-systems)
+- [How it works](#how-it-works)
+- [Installation and first run](#installation-and-first-run)
+- [Mapping the buttons to your in-game keys](#mapping-the-buttons-to-your-in-game-keys)
+- [Other settings](#other-settings)
+- [Command-line options](#command-line-options)
+- [Troubleshooting](#troubleshooting)
 - [API](#api)
-- [Compilando a partir do código](#compilando-a-partir-do-código)
-- [Criando uma skin](#criando-uma-skin)
-- [Licença e créditos](#licença-e-créditos)
+- [Building from source](#building-from-source)
+- [Creating a skin](#creating-a-skin)
+- [License and credits](#license-and-credits)
 
 ---
 
-## Sistemas compatíveis
+## Supported systems
 
-| Onde | Compatível | Observação |
+| Where | Supported | Notes |
 |---|---|---|
-| **PC do jogo (servidor)** | **Windows 10 e Windows 11, 64 bits** | O programa lê a memória do jogo e simula o teclado com recursos exclusivos do Windows. |
-| PC com Linux ou macOS | ❌ Não | O plugin de telemetria e a simulação de teclas só existem para Windows. Isso inclui o ETS2/ATS nativo de Linux/macOS. |
-| Windows 32 bits / Windows 7 ou 8 | ❌ Não suportado | O executável traz Java 21 de 64 bits. |
-| **Jogos** | ETS2 e ATS, versão Windows 64 bits (Steam ou outra instalação) | |
-| **Aparelho do painel (cliente)** | Qualquer navegador moderno | Android (Chrome), iPhone/iPad (Safari), PC ou notebook (Chrome, Edge, Firefox). |
+| **Gaming PC (server)** | **Windows 10 and Windows 11, 64-bit** | The program reads the game's memory and simulates the keyboard using Windows-only features. |
+| PC running Linux or macOS | ❌ No | The telemetry plugin and the key simulation only exist for Windows. This includes the native Linux/macOS versions of ETS2/ATS. |
+| 32-bit Windows / Windows 7 or 8 | ❌ Not supported | The executable ships a 64-bit Java 21. |
+| **Games** | ETS2 and ATS, 64-bit Windows version (Steam or other install) | |
+| **Dashboard device (client)** | Any modern browser | Android (Chrome), iPhone/iPad (Safari), PC or laptop (Chrome, Edge, Firefox). |
 
-O aparelho do painel e o PC do jogo precisam estar **na mesma rede local** (mesmo Wi-Fi/roteador).
+The dashboard device and the gaming PC must be **on the same local network** (same Wi-Fi/router).
 
 ---
 
-## Como funciona
+## How it works
 
 ```
- ┌───────────── PC com Windows ─────────────┐          ┌──── celular / tablet ────┐
+ ┌─────────────── Windows PC ───────────────┐          ┌──── phone / tablet ──────┐
  │                                          │          │                          │
- │  ETS2 / ATS                              │          │   navegador              │
- │    └─ plugin de telemetria (DLL)         │          │    ├─ painel (SVG)       │
- │         │ memória compartilhada          │  Wi-Fi   │    └─ barra de botões    │
+ │  ETS2 / ATS                              │          │   browser                │
+ │    └─ telemetry plugin (DLL)             │          │    ├─ dashboard (SVG)    │
+ │         │ shared memory                  │  Wi-Fi   │    └─ button bar         │
  │         ▼                                │◄────────►│                          │
- │  ets2-painel-web.exe  (porta 25555)      │          └──────────────────────────┘
- │    ├─ lê a telemetria e envia ao painel  │
- │    └─ recebe os botões e aperta a tecla  │
- │       correspondente no jogo             │
+ │  ets2-painel-web.exe  (port 25555)       │          └──────────────────────────┘
+ │    ├─ reads telemetry, sends it to the   │
+ │    │  dashboard                          │
+ │    └─ receives button taps and presses   │
+ │       the matching key in the game       │
  └──────────────────────────────────────────┘
 ```
 
-1. **Plugin de telemetria.** Uma DLL instalada na pasta do jogo publica, a cada quadro, os dados do caminhão numa área de memória compartilhada do Windows: velocidade, rotação, marcha, combustível, luzes, alertas, carga, navegação etc.
-2. **Servidor (`ets2-painel-web.exe`).** Lê essa memória, converte para JSON e entrega ao navegador por **WebSocket** (tempo real) ou por HTTP. Ele também serve as páginas do painel. Tudo funciona numa porta só, a **25555**.
-3. **Painel no navegador.** Desenha o cluster de instrumentos em SVG e atualiza os ponteiros, números e luzes-espia suavemente.
-4. **Botões.** Ao tocar num botão, o navegador pede ao servidor a ação (ex.: `hazard`). O servidor confere as regras de segurança e **simula a tecla configurada** no PC, como se você a tivesse apertado no teclado. As luzes dos botões acompanham o estado real do jogo: freio de mão puxado, motor ligado, carreta engatada, alerta piscando, velocidade do limpador.
+1. **Telemetry plugin.** A DLL installed in the game folder publishes the truck data to a Windows shared-memory area every frame: speed, RPM, gear, fuel, lights, warnings, cargo, navigation, etc.
+2. **Server (`ets2-painel-web.exe`).** Reads that memory, converts it to JSON and delivers it to the browser over **WebSocket** (real time) or HTTP. It also serves the dashboard pages. Everything runs on a single port, **25555**.
+3. **Dashboard in the browser.** Draws the instrument cluster in SVG and smoothly animates needles, numbers and warning lights.
+4. **Buttons.** When you tap a button, the browser asks the server for the action (e.g. `hazard`). The server checks the safety rules and **simulates the configured key** on the PC, as if you had pressed it on the keyboard. The button lights follow the real game state: parking brake on, engine running, trailer coupled, hazards blinking, wiper speed.
 
-### Segurança dos botões
+### Button safety
 
-Para evitar que alguém aperte teclas no seu PC indevidamente, o servidor:
+To prevent anyone from pressing keys on your PC improperly, the server:
 
-- só aceita as **ações listadas** em `config/keys.json` (nenhuma outra tecla pode ser enviada);
-- só aceita pedidos vindos da **rede local** (127.x, 10.x, 172.16–31.x, 192.168.x);
-- só aperta a tecla se o **ETS2 ou o ATS estiver em primeiro plano** (janela ativa) no PC.
+- only accepts the **actions listed** in `config/keys.json` (no other key can be sent);
+- only accepts requests from the **local network** (127.x, 10.x, 172.16–31.x, 192.168.x);
+- only presses the key if **ETS2 or ATS is in the foreground** (active window) on the PC.
 
 ---
 
-## Instalação e primeiro uso
+## Installation and first run
 
-> **Só quer usar?** Não precisa compilar nada. Baixe o programa pronto:
-> **[⬇ ets2-painel-web-windows-x64.zip](https://github.com/igor-r-lobo/ets2-painel-web/raw/main/download/ets2-painel-web-windows-x64.zip)** (cerca de 38 MB, pasta [`download/`](download/) deste repositório).
+> **Just want to use it?** No need to build anything. Download the ready-to-run program:
+> **[⬇ ets2-painel-web-windows-x64.zip](https://github.com/igor-r-lobo/ets2-painel-web/raw/main/download/ets2-painel-web-windows-x64.zip)** (about 38 MB, in this repository's [`download/`](download/) folder).
 >
-> O restante do repositório é o código-fonte, para quem quiser estudar, sugerir melhorias ou criar skins (veja [Compilando a partir do código](#compilando-a-partir-do-código)).
+> The rest of the repository is the source code, for anyone who wants to study it, suggest improvements or create skins (see [Building from source](#building-from-source)).
 
-1. Baixe o zip acima e extraia a pasta `ets2-painel-web` em qualquer lugar do PC (ex.: `C:\Jogos\ets2-painel-web`). Clique com o botão direito no zip → **Extrair tudo**. Não rode o programa de dentro do zip.
-2. Abra **`ets2-painel-web.exe`**. Não é preciso instalar Java, ele já vem junto.
-3. Na primeira vez o programa faz duas coisas:
-   - **Instala o plugin de telemetria** no ETS2 e no ATS. Ele procura os jogos em todas as bibliotecas da Steam. Se não encontrar, pergunta a pasta do jogo (ex.: `D:\STEAM\steamapps\common\Euro Truck Simulator 2`). Clique em **Cancelar** para pular um jogo que você não tem.
-   - **Libera a porta 25555 no Firewall do Windows**, só para a rede local. O Windows pede permissão de administrador.
-4. A janela do programa mostra o **endereço do painel**, por exemplo `http://192.168.0.10:25555/`. Se o PC tiver mais de uma rede, escolha a do Wi-Fi em **Rede**.
-5. No celular/tablet, abra esse endereço no navegador e toque na skin desejada.
-   - Dica: use "Adicionar à tela inicial" para abrir o painel em tela cheia como se fosse um app.
-6. Abra o jogo. Quando entrar na estrada, o painel acende.
+1. Download the zip above and extract the `ets2-painel-web` folder anywhere on your PC (e.g. `C:\Games\ets2-painel-web`). Right-click the zip → **Extract All**. Don't run the program from inside the zip.
+2. Open **`ets2-painel-web.exe`**. You don't need to install Java; it's bundled.
+3. On the first run the program does two things:
+   - **Installs the telemetry plugin** in ETS2 and ATS. It looks for the games in every Steam library. If it can't find one, it asks for the game folder (e.g. `D:\STEAM\steamapps\common\Euro Truck Simulator 2`). Click **Cancel** to skip a game you don't own.
+   - **Opens port 25555 in Windows Firewall**, for the local network only. Windows asks for administrator permission.
+4. The program window shows the **dashboard address**, for example `http://192.168.0.10:25555/`. If the PC has more than one network, pick the Wi-Fi one under **Rede** (Network).
+5. On the phone/tablet, open that address in the browser and tap the skin you want.
+   - Tip: use "Add to Home Screen" to open the dashboard full screen, like an app.
+6. Start the game. Once you're on the road, the dashboard lights up.
 
-Fechar a janela encerra o servidor. Minimizar manda o programa para a **bandeja do Windows** (perto do relógio); clique duas vezes no ícone para reabrir.
+Closing the window stops the server. Minimizing sends the program to the **Windows system tray** (next to the clock); double-click the icon to reopen it.
 
-Na primeira vez que o jogo carregar o plugin, o ETS2/ATS mostra um aviso sobre o SDK de telemetria. Isso é normal: basta confirmar.
+The first time the game loads the plugin, ETS2/ATS shows a notice about the telemetry SDK. That's normal: just confirm it.
 
 ---
 
-## Configurando os botões para as teclas do seu jogo
+## Mapping the buttons to your in-game keys
 
-Os botões do painel funcionam **simulando teclas do teclado**. Por isso, a tecla configurada em `config/keys.json` precisa ser **a mesma** que está definida nos controles do seu jogo.
+The dashboard buttons work by **simulating keyboard keys**. That's why the key configured in `config/keys.json` must be **the same** one set in your game controls.
 
-### Teclas padrão
+### Default keys
 
-Já vêm configuradas as teclas padrão do ETS2/ATS:
+The default ETS2/ATS keys come preconfigured:
 
-| Botão no painel | Ação (`keys.json`) | Tecla padrão | Scancode |
+| Dashboard button | Action (`keys.json`) | Default key | Scancode |
 |---|---|---|---|
-| Freio de mão | `parkbrake` | Espaço | `0x39` |
-| Pisca-alerta | `hazard` | F | `0x21` |
-| Limpador + (liga / aumenta) | `wiperup` | P | `0x19` |
-| Limpador − (reduz / desliga) | `wiperdown` | C | `0x2E` |
-| Carreta (engatar / soltar) | `trailer` | T | `0x14` |
-| Start/Stop (toque rápido) | `startstop` | Q | `0x10` |
-| Start/Stop (segurar) | `engine` | E | `0x12` |
+| Parking brake | `parkbrake` | Space | `0x39` |
+| Hazard lights | `hazard` | F | `0x21` |
+| Wiper + (on / faster) | `wiperup` | P | `0x19` |
+| Wiper − (slower / off) | `wiperdown` | C | `0x2E` |
+| Trailer (couple / uncouple) | `trailer` | T | `0x14` |
+| Start/Stop (quick tap) | `startstop` | Q | `0x10` |
+| Start/Stop (hold) | `engine` | E | `0x12` |
 | OK | `ok` | Enter | `0x1C` |
 
-Se você nunca mudou esses controles no jogo, não precisa configurar nada.
+If you've never changed these controls in the game, there's nothing to configure.
 
-### Passo a passo para usar as suas teclas
+### Step by step to use your own keys
 
-1. **Veja a tecla no jogo.** No ETS2/ATS, abra **Opções → Controles** e anote a tecla de cada função, por exemplo *Freio de estacionamento*, *Pisca-alerta*, *Limpadores*, *Engatar/Desengatar reboque*, *Partida/Desligar motor* e *Ativar*.
-2. **Descubra o scancode da tecla** na [tabela abaixo](#tabela-de-scancodes).
-3. **Edite `config/keys.json`** (na pasta do programa) com o Bloco de Notas. Troque o `scancode` da ação. O campo `tecla` é só um nome para você ler e aparece no log da janela. Exemplo, se o seu pisca-alerta está na tecla **H**:
+1. **Check the key in the game.** In ETS2/ATS, open **Options → Controls** and note the key for each function, such as *Parking brake*, *Hazard warning*, *Wipers*, *Attach/Detach trailer*, *Engine start/stop* and *Activate*.
+2. **Find the key's scancode** in the [table below](#scancode-table).
+3. **Edit `config/keys.json`** (in the program folder) with Notepad. Change the action's `scancode`. The `tecla` field is just a name for you to read and shows up in the window log. For example, if your hazard lights are on **H**:
 
    ```json
    "hazard": { "scancode": "0x23", "tecla": "H", "descricao": "pisca-alerta" },
    ```
 
-4. **Salve e reinicie** o `ets2-painel-web.exe`.
-5. **Teste:** abra o jogo, deixe-o em primeiro plano e toque no botão. A janela do programa registra cada botão recebido, por exemplo `21:09:00  192.168.0.15  hazard [H]  ok`.
+4. **Save and restart** `ets2-painel-web.exe`.
+5. **Test:** start the game, keep it in the foreground and tap the button. The program window logs every button received, for example `21:09:00  192.168.0.15  hazard [H]  ok`.
 
-Regras do arquivo:
+File rules:
 
-- Não mude os **nomes das ações** (`parkbrake`, `hazard`…): a skin usa esses nomes.
-- Uma ação removida do arquivo deixa de funcionar e o botão mostra erro.
-- O `scancode` pode ser escrito em hexadecimal (`"0x23"`) ou decimal (`"35"`).
-- Se o arquivo tiver erro de digitação, o programa registra o problema no log e volta para as teclas padrão.
+- Don't change the **action names** (`parkbrake`, `hazard`…): the skins use them.
+- An action removed from the file stops working and its button shows an error.
+- The `scancode` can be written in hexadecimal (`"0x23"`) or decimal (`"35"`).
+- If the file has a typo, the program logs the problem and falls back to the default keys.
 
-### Por que scancode e não a letra?
+### Why the scancode and not the letter?
 
-O jogo lê a **posição física** da tecla (scancode), não a letra impressa nela. Por isso a tabela usa as posições do teclado padrão norte-americano.
+The game reads the key's **physical position** (scancode), not the letter printed on it. That's why the table uses the positions of the standard US keyboard.
 
-No **teclado ABNT2** (brasileiro) quase todas as teclas coincidem com o padrão, com algumas diferenças:
+On a **Brazilian ABNT2 keyboard** almost every key matches the standard layout, with a few differences:
 
-| No ABNT2 | Scancode |
+| On ABNT2 | Scancode |
 |---|---|
 | Ç | `0x27` |
-| ~ (ao lado do Ç) | `0x28` |
-| ´ (acento agudo) | `0x1A` |
+| ~ (next to Ç) | `0x28` |
+| ´ (acute accent) | `0x1A` |
 | [ | `0x1B` |
 | ] | `0x2B` |
-| ' (aspas, à esquerda do 1) | `0x29` |
-| ; (ao lado do ponto) | `0x35` |
-| / ? (ao lado do Shift direito) | `0x73` |
+| ' (quote, left of 1) | `0x29` |
+| ; (next to the period) | `0x35` |
+| / ? (next to right Shift) | `0x73` |
 
-### Tabela de scancodes
+### Scancode table
 
-| Tecla | Código | Tecla | Código | Tecla | Código | Tecla | Código |
+| Key | Code | Key | Code | Key | Code | Key | Code |
 |---|---|---|---|---|---|---|---|
 | Esc | `0x01` | Q | `0x10` | A | `0x1E` | Z | `0x2C` |
 | 1 | `0x02` | W | `0x11` | S | `0x1F` | X | `0x2D` |
@@ -161,12 +167,12 @@ No **teclado ABNT2** (brasileiro) quase todas as teclas coincidem com o padrão,
 | 6 | `0x07` | U | `0x16` | J | `0x24` | M | `0x32` |
 | 7 | `0x08` | I | `0x17` | K | `0x25` | , | `0x33` |
 | 8 | `0x09` | O | `0x18` | L | `0x26` | . | `0x34` |
-| 9 | `0x0A` | P | `0x19` | Enter | `0x1C` | Espaço | `0x39` |
+| 9 | `0x0A` | P | `0x19` | Enter | `0x1C` | Space | `0x39` |
 | 0 | `0x0B` | Tab | `0x0F` | Backspace | `0x0E` | Caps Lock | `0x3A` |
-| - | `0x0C` | Shift esq. | `0x2A` | Ctrl esq. | `0x1D` | Alt esq. | `0x38` |
-| = | `0x0D` | Shift dir. | `0x36` | | | | |
+| - | `0x0C` | Left Shift | `0x2A` | Left Ctrl | `0x1D` | Left Alt | `0x38` |
+| = | `0x0D` | Right Shift | `0x36` | | | | |
 
-| Tecla | Código | Tecla | Código | Teclado numérico | Código | Teclado numérico | Código |
+| Key | Code | Key | Code | Numpad | Code | Numpad | Code |
 |---|---|---|---|---|---|---|---|
 | F1 | `0x3B` | F7 | `0x41` | Num 0 | `0x52` | Num 6 | `0x4D` |
 | F2 | `0x3C` | F8 | `0x42` | Num 1 | `0x4F` | Num 7 | `0x47` |
@@ -175,131 +181,186 @@ No **teclado ABNT2** (brasileiro) quase todas as teclas coincidem com o padrão,
 | F5 | `0x3F` | F11 | `0x57` | Num 4 | `0x4B` | Num . | `0x53` |
 | F6 | `0x40` | F12 | `0x58` | Num 5 | `0x4C` | Num + / − / * | `0x4E` / `0x4A` / `0x37` |
 
-### Limitações
+### Limitations
 
-- **Uma tecla por ação.** Combinações como *Shift + F* não são suportadas. Se o jogo usa uma combinação, troque no jogo por uma tecla simples.
-- **Teclas "estendidas" não funcionam:** setas, Insert, Delete, Home, End, Page Up/Down, Ctrl e Alt **direitos**, Enter e `/` do teclado numérico. Use outra tecla para essas funções no jogo.
-- O limpador tem 3 velocidades no painel; o jogo só informa ligado/desligado, então o painel conta os toques. Se você mudar o limpador pelo teclado, o painel se reajusta em seguida.
+- **One key per action.** Combinations such as *Shift + F* are not supported. If the game uses a combination, change it in the game to a single key.
+- **"Extended" keys don't work:** arrows, Insert, Delete, Home, End, Page Up/Down, **right** Ctrl and Alt, numpad Enter and `/`. Use another key for those functions in the game.
+- The dashboard has 3 wiper speeds; the game only reports on/off, so the dashboard counts the taps. If you change the wipers from the keyboard, the dashboard resyncs right after.
 
 ---
 
-## Outras configurações
+## Other settings
 
-Arquivo `config/app.properties` (reinicie o programa depois de alterar):
+File `config/app.properties` (restart the program after changing it). The file has no comments: this table is the reference for each key.
 
-| Chave | Padrão | Para que serve |
+| Key | Default | Purpose |
 |---|---|---|
-| `Port` | `25555` | Porta do painel, da API e dos botões. |
-| `UseTestTelemetry` | `false` | `true` usa os dados fixos de `Ets2TestTelemetry.json` em vez do jogo (útil para testar skins). |
-| `KeysLanOnly` | `true` | Só aceita botões vindos da rede local. |
-| `KeysAnyWindow` | `false` | `true` envia teclas para **qualquer** janela ativa. Use só para testes. |
-| `KeyPressMs` | `80` | Quanto tempo a tecla fica pressionada (ms). Aumente se o jogo "perder" toques, ex.: com FPS baixo. |
-| `KeyReleaseMs` | `40` | Pausa depois de soltar a tecla (ms). |
-| `BroadcastUrl` | vazio | URL que recebe a telemetria por POST periodicamente (opcional). |
-| `BroadcastRate` | `10` | Intervalo do broadcast, em segundos (1 a 86400). |
-| `BroadcastUserId` / `BroadcastUserPassword` | | Enviados nos cabeçalhos `X-UserId` / `X-UserPassword` (Base64). |
+| `Port` | `25555` | Port for the dashboard, the API and the buttons. |
+| `UseTestTelemetry` | `false` | `true` uses the fixed data in `Ets2TestTelemetry.json` instead of the game (useful for testing skins). |
+| `KeysLanOnly` | `true` | Only accepts buttons coming from the local network. |
+| `KeysAnyWindow` | `false` | `true` sends keys to **any** active window. Use for testing only. |
+| `KeyPressMs` | `80` | How long the key is held down (ms). Increase it if the game "misses" taps, e.g. at low FPS. |
+| `KeyReleaseMs` | `40` | Pause after releasing the key (ms). |
+| `BroadcastUrl` | empty | URL that periodically receives the telemetry via POST (optional). |
+| `BroadcastRate` | `10` | Broadcast interval, in seconds (1 to 86400). |
+| `BroadcastUserId` / `BroadcastUserPassword` | | Sent in the `X-UserId` / `X-UserPassword` headers (Base64). |
 
-Também há `config/settings.json`, criado pelo próprio programa com as pastas dos jogos e a rede escolhida. Não é preciso editá-lo.
-
----
-
-## Opções de linha de comando
-
-| Opção | Efeito |
-|---|---|
-| `-uninstall` | Remove o plugin dos jogos e a regra de firewall. |
-| `--sem-janela` | Roda só no console (sem janela, sem bandeja, sem assistente de instalação). |
-| `--porta=25560` | Usa outra porta nesta execução. |
-| `--dados-teste` | Usa `Ets2TestTelemetry.json` em vez do jogo nesta execução. |
-| `--qualquer-janela` | Envia teclas para qualquer janela ativa (**só para testes**). |
-
-Exemplo: `ets2-painel-web.exe --sem-janela --dados-teste`
+There's also `config/settings.json`, created by the program itself with the game folders and the chosen network. You don't need to edit it.
 
 ---
 
-## Solução de problemas
+## Command-line options
 
-| Sintoma | O que fazer |
+| Option | Effect |
 |---|---|
-| O celular não abre o endereço | Confira se estão na mesma rede Wi-Fi e se escolheu a rede certa na janela. Se usa antivírus/firewall de terceiros, libere a porta TCP 25555. |
-| "Jogo não está rodando" na janela | Abra o ETS2/ATS. |
-| "Jogo aberto, aguardando o plugin" | O plugin não foi carregado: use **Servidor → Reinstalar plugin do jogo** e reinicie o jogo. |
-| Botão mostra "o jogo não está em primeiro plano" | Clique na janela do jogo no PC para deixá-la ativa. |
-| Botão não faz nada no jogo, mas o log diz `ok` | A tecla em `keys.json` não é a mesma dos controles do jogo; veja [Configurando os botões](#configurando-os-botões-para-as-teclas-do-seu-jogo). Se for, aumente `KeyPressMs`. |
-| "Não foi possível abrir a porta 25555" | Já existe outro programa usando a porta (ou outra cópia aberta). Feche-o ou use `Port` / `--porta=` diferentes. |
+| `-uninstall` | Removes the plugin from the games and the firewall rule. |
+| `--sem-janela` | Runs in the console only (no window, no tray icon, no setup wizard). |
+| `--porta=25560` | Uses another port for this run. |
+| `--dados-teste` | Uses `Ets2TestTelemetry.json` instead of the game for this run. |
+| `--qualquer-janela` | Sends keys to any active window (**testing only**). |
 
-O log completo fica em `ets2-painel-web.log`, na pasta do programa.
+Example: `ets2-painel-web.exe --sem-janela --dados-teste`
+
+---
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| The phone can't open the address | Check that both are on the same Wi-Fi network and that you picked the right network in the window. If you use a third-party antivirus/firewall, allow TCP port 25555. |
+| "Jogo nao esta rodando" (game not running) in the window | Start ETS2/ATS. |
+| "Jogo aberto, aguardando o plugin" (game open, waiting for the plugin) | The plugin wasn't loaded: use **Servidor → Reinstalar plugin do jogo** (Server → Reinstall game plugin) and restart the game. |
+| A button says the game isn't in the foreground | Click the game window on the PC to make it active. |
+| A button does nothing in the game, but the log says `ok` | The key in `keys.json` doesn't match the game controls; see [Mapping the buttons](#mapping-the-buttons-to-your-in-game-keys). If it does, increase `KeyPressMs`. |
+| "Nao foi possivel abrir a porta 25555" (couldn't open port 25555) | Another program (or another copy of this one) is using the port. Close it or use a different `Port` / `--porta=`. |
+
+The full log is in `ets2-painel-web.log`, in the program folder.
 
 ---
 
 ## API
 
-Para quem quer criar skins ou integrar outros programas:
+For anyone who wants to create skins or integrate other programs:
 
-| Rota | Descrição |
+| Route | Description |
 |---|---|
-| `GET /` | Menu de skins. |
-| `GET /config.json` | Lista de skins instaladas. |
-| `GET` ou `POST /api/ets2/telemetry` | JSON com toda a telemetria (`game`, `truck`, `trailer1`…`trailer10`, `job`, `cargo`, `navigation` e eventos). Exemplo completo em `Ets2TestTelemetry.json`. |
-| `WS /api/ws` | WebSocket: envie o texto `r` e receba o JSON. Envie `r` de novo a cada resposta para manter o fluxo. |
-| `GET /api/keys/ping` | `{"ok":true,"jogoEmFoco":true}` |
-| `GET /api/keys/{acao}` | Aperta a tecla da ação. Respostas: `200` ok · `403` fora da rede local · `404` ação desconhecida · `409` jogo não está em primeiro plano. |
+| `GET /` | Skin menu. |
+| `GET /config.json` | List of installed skins. |
+| `GET` or `POST /api/ets2/telemetry` | JSON with all telemetry (`game`, `truck`, `trailer1`…`trailer10`, `job`, `cargo`, `navigation` and events). Full example in `Ets2TestTelemetry.json`. |
+| `WS /api/ws` | WebSocket: send the text `r` and receive the JSON. Send `r` again after each response to keep the stream going. |
+| `GET /api/keys/ping` | `{"ok":true,"jogoEmFoco":true}` (`jogoEmFoco` = game in focus) |
+| `GET /api/keys/{action}` | Presses the action's key. Responses: `200` ok · `403` outside the local network · `404` unknown action · `409` game not in the foreground. |
 
 ---
 
-## Compilando a partir do código
+## Building from source
 
-Requisitos: **Windows 10/11 64 bits** e **JDK 21** (recomendado: Eclipse Temurin). O Maven é baixado automaticamente pelo wrapper (`mvnw.cmd`).
+Requirements: **Windows 10/11 64-bit** and **JDK 21** (recommended: Eclipse Temurin). Maven is downloaded automatically by the wrapper (`mvnw.cmd`).
 
 ```
 build.bat
 ```
 
-Gera `dist\ets2-painel-web\` com `ets2-painel-web.exe`, o Java embutido (só com os módulos usados), `html\`, `config\` e `plugins\`. Essa pasta pode ser copiada para outro PC. No fim, o mesmo conteúdo é compactado em `download\ets2-painel-web-windows-x64.zip`, o arquivo oferecido para download no início deste README. Ao publicar uma nova versão, rode `build.bat` e faça commit do zip atualizado junto com o código.
+Produces `dist\ets2-painel-web\` with `ets2-painel-web.exe`, the bundled Java (only the modules in use), `html\`, `config\` and `plugins\`. That folder can be copied to another PC. Finally, the same content is zipped into `download\ets2-painel-web-windows-x64.zip`, the file offered for download at the top of this README. When releasing a new version, run `build.bat` and commit the updated zip together with the code.
 
-- Só compilar e rodar os testes: `mvnw.cmd test`
-- Rodar sem empacotar: `mvnw.cmd package` e depois `java -jar target\ets2-painel-web.jar` (na pasta do projeto)
+- Build and run the tests only: `mvnw.cmd test`
+- Run without packaging: `mvnw.cmd package`, then `java -jar target\ets2-painel-web.jar` (from the project folder)
 
-### Estrutura do código
+### Code structure
 
 ```
 src/main/java/ets2painelweb/
-  App.java          ponto de entrada e opções de linha de comando
-  config/           app.properties e settings.json
-  telemetry/        leitura da memória compartilhada (JNA) e conversão para JSON
-  keys/             botões: lista de ações, regra de rede local, envio de teclas (SendInput)
-  web/              servidor HTTP e WebSocket (Javalin)
-  setup/            instalação do plugin (Steam), firewall (UAC)
-  broadcast/        envio periódico opcional da telemetria
-  ui/               janela (Swing) e ícone na bandeja
+  App.java          entry point and command-line options
+  config/           AppConfig (app.properties) and PersistedSettings (settings.json)
+  telemetry/        GameSharedMemoryReader (JNA), TelemetryStructLayout, TelemetryJsonMapper, TelemetryJsonSource
+  keys/             KeyActionWhitelist, GameKeyPressService, LocalNetworkAddresses, WindowsScancodeKeySender (SendInput)
+  web/              WebServer: HTTP and WebSocket (Javalin)
+  setup/            FirstRunSetup, PluginInstaller, SteamLibraryLocator, LocalSubnetFirewallRule (UAC)
+  broadcast/        TelemetryBroadcaster: optional periodic telemetry upload
+  ui/               MainWindow (Swing) and tray icon
 src/main/resources/
-  telemetry-layout.json   posição de cada campo na memória do plugin
-html/               menu, núcleo do painel e skins (JavaScript/SVG)
-config/             app.properties e keys.json
-plugins/            plugin de telemetria do jogo (DLL)
-tools/layout-gen/   gera o telemetry-layout.json a partir da definição da struct do plugin
-tools/icon-gen/     gera o ícone (app.ico e app-icon.png): java tools\icon-gen\IconGen.java
-packaging/          ícone do executável (app-icon.svg é o desenho de referência)
+  telemetry-layout.json   position of each field in the plugin's memory
+html/               menu, dashboard core and skins (JavaScript/SVG)
+config/             app.properties and keys.json
+plugins/            the game's telemetry plugin (DLL)
+tools/layout-gen/   generates telemetry-layout.json from the plugin's struct definition
+tools/icon-gen/     generates the icon (app.ico and app-icon.png): java tools\icon-gen\IconGen.java
+packaging/          executable icon (app-icon.svg is the reference drawing)
 ```
 
-### Memória compartilhada
+The code has no comments by design: class, method and variable names are meant to explain themselves, and this README holds the documentation.
 
-O plugin publica uma estrutura de 21.520 bytes em `Local\SimTelemetrySCS`. O arquivo `telemetry-layout.json` descreve a posição e o tipo de cada campo. Ele é gerado por `tools/layout-gen/gerar.bat` com o compilador C# que já vem no Windows, a partir da definição da estrutura do plugin, para que a leitura fique byte a byte igual à escrita.
+### Shared memory
 
----
-
-## Criando uma skin
-
-1. Copie a pasta `html/skins/template` e renomeie (ex.: `html/skins/meu-painel`).
-2. Em `config.json`, troque `name` (igual ao nome da pasta), `title` e `author`.
-3. Em `dashboard.js`, `build` desenha o painel em SVG e `render` atualiza os valores a cada quadro.
-4. O kit comum `html/scripts/cluster-kit.js` já traz ícones de luzes-espia, layout responsivo e a barra de botões.
-5. Para testar sem o jogo: `ets2-painel-web.exe --dados-teste` e edite `Ets2TestTelemetry.json` à vontade (é relido a cada pedido).
+The plugin publishes a 21,520-byte structure at `Local\SimTelemetrySCS`. The `telemetry-layout.json` file describes the position and type of each field. It's generated by `tools/layout-gen/gerar.bat` with the C# compiler that ships with Windows, from the plugin's struct definition, so reading matches the plugin's writing byte for byte.
 
 ---
 
-## Licença e créditos
+## Creating a skin
 
-Distribuído sob a licença **GPL-3.0** (veja `LICENSE`).
+1. Copy the `html/skins/template` folder to `html/skins/<skin-name>` (lowercase letters, digits and `-` only).
+2. In `config.json`, change `name` (same as the folder name), `title` and `author`. Leave `width` and `height` at `-1`: the size is responsive and the kit fits the dashboard and the button bar to any screen.
+3. Don't touch `dashboard.html`: it only holds the four slots the kit uses (`#cl-cluster`, `#cl-root`, `#cl-status` and `#cl-controls`).
+4. In `dashboard.js`, `build(k)` returns the dashboard SVG and `render(k, data)` updates the values every frame.
+5. Background and button bar colors: CSS variables in `dashboard.css` (the full list, with default values, is in `html/scripts/cluster-kit.css`).
+6. For the menu thumbnail, save a screenshot of the dashboard as `dashboard.jpg` (about 600x340).
+7. To test without the game: `ets2-painel-web.exe --dados-teste`, and edit `Ets2TestTelemetry.json` as you like (it's reread on every request).
 
-O plugin de telemetria (`plugins/ets2-telemetry-server.dll`) e a definição da estrutura de memória em `tools/layout-gen/` vêm do projeto [ETS2 Telemetry Server](https://github.com/Funbit/ets2-telemetry-server) (GPL-3.0). Euro Truck Simulator 2 e American Truck Simulator são marcas da SCS Software; este projeto não tem vínculo com a SCS.
+### Registering the skin
+
+```js
+Cluster.create({
+    width: 1920,          // drawing size (SVG viewBox)
+    height: 720,
+    forceMph: false,      // true = always miles; false = km/h in ETS2 and mph in ATS
+    build: build,
+    render: render,
+    filter: function (k, data) { },        // optional: adjusts data before interpolation
+    init: function (k, skinConfig) { },    // optional: runs once after the screen is set up
+    keys: { labels: { parkbrake: 'PARK BRAKE' } }   // optional; keys: false removes the button bar
+});
+```
+
+A variant that only changes options reuses another skin: `Cluster.useBaseSkinWithOverrides('default', { forceMph: true })` (see `default-mph`).
+
+### The `k` context (passed to `build` and `render`)
+
+| Member | Purpose |
+|---|---|
+| `k.mph`, `k.kmToCurrentUnit` | `true` when the unit is miles; factor to convert km into the current unit. |
+| `k.u.speed`, `k.u.dist`, `k.u.temp`, `k.u.vol`, `k.u.cons`, `k.u.press` | Current unit labels. |
+| `k.el.<name>` | SVG element whose id is `c-<name>`. |
+| `k.on` | Electrics on. When off, the kit adds the `cl-off` class to the SVG: elements with class `lit` dim, `lcd` ones disappear and warning lights turn off. |
+
+**Drawing** (they return SVG text to join in `build`; angles in degrees, 0 = up, clockwise):
+
+| Function | Draws |
+|---|---|
+| `k.text(x, y, text, { id, size, fill, anchor, weight, family, ls, cls })` | Text. |
+| `k.dial({ id, cx, cy, r, min, max, a0, a1, major, minor, label, labelSize, zones, needle })` | Gauge with ticks, numbers and needle. `zones: [{ from, to, color }]`, `needle: { color, len, tail, w, hub }`. |
+| `k.needle(id, cx, cy, a0, { color, len, tail, w, tip, hub })` | Needle only. |
+| `k.arcBar({ id, cx, cy, r, a0, a1, w, color, bg })` | Arc bar. |
+| `k.bar({ id, x, y, w, h, color, bg, rx, vertical })` | Straight bar. |
+| `k.icon(name, x, y, color, id, scale)` | Icon (list in `Cluster.icons`). |
+| `k.warningLight(name, x, y, color, id, scale, 'dim')` | Warning light: invisible when off; with `'dim'` it stays faintly visible. |
+| `k.polarFromTopClockwise(cx, cy, r, degrees)`, `k.arcPath(cx, cy, r, a0, a1)` | Geometry. |
+
+**Updating** (in `render`; they only touch the DOM when the value changes):
+
+- `k.setDial(id, value)`, `k.setArc(id, 0..1)`, `k.setBar(id, 0..1)`
+- `k.setText(name, text)`, `k.setAttr(name, attribute, value)`, `k.toggle(name, on)`
+- `k.fillStandardTextsAndWarningLights(data)` fills in every standard id present in the drawing:
+  - texts: `speedVal gearText gearMode gearNum odo tripVal clock weekday rest eta jobLeft deadline dist cruise temp oilTemp fuelPct fuelAmount avg range adbluePct limit/limitVal airVal voltVal oilPress jobFrom jobTo cargoName income truckName`;
+  - warning lights: `blinkL blinkR hazard park low high beacon pbrake air oil water batt fuelWarn adblueWarn ret mbrake cruiseOn wipersOn trailerOn engineOn`.
+
+**Ready-made values:** `k.speed(t)`, `k.gearDisplay(t)`, `k.fuelFrac(t)`, `k.adblueFrac(t)`, `k.fuelRangeOrNull(t)`, `k.averageConsumptionText(t)`, `k.temp(c)`, `k.vol(l)`, `k.press(psi)`, `k.routeDistanceText(meters)`. `data.derived` provides `clock`, `weekday`, `rest`, `eta`, `jobLeft`, `deadline`, `routeProgress` and `trip`.
+
+The T1 trip odometer resets when you tap an element with the `cl-trip-reset` class. Numbers arrive already interpolated by the core, so needles move smoothly.
+
+---
+
+## License and credits
+
+Distributed under the **GPL-3.0** license (see `LICENSE`).
+
+The telemetry plugin (`plugins/ets2-telemetry-server.dll`) and the memory structure definition in `tools/layout-gen/` come from the [ETS2 Telemetry Server](https://github.com/Funbit/ets2-telemetry-server) project (GPL-3.0). Euro Truck Simulator 2 and American Truck Simulator are trademarks of SCS Software; this project is not affiliated with SCS.
