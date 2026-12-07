@@ -1,7 +1,7 @@
 # ets2-painel-web
 
 [![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
-[![Português (BR)](https://img.shields.io/badge/lang-Portugu%C3%AAs%20(BR)-green.svg)](README.pt-BR.md)
+[![Português (BR)](https://img.shields.io/badge/lang-Portuguese-green.svg)](README.pt-BR.md)
 
 A truck instrument cluster on your **phone or tablet** for **Euro Truck Simulator 2 (ETS2)** and **American Truck Simulator (ATS)**, with **virtual physical buttons** that control the game on your PC: parking brake, hazard lights, windshield wipers, trailer coupling, engine Start/Stop and OK.
 
