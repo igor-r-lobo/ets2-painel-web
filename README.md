@@ -1,4 +1,4 @@
-# ETS2 FH6 Telemetry Server
+# ets2-painel-web
 
 Painel de instrumentos do caminhão no celular/tablet para **Euro Truck Simulator 2** e **American Truck Simulator**, com **botões que acionam o jogo no PC** (freio de mão, pisca-alerta, limpador, carreta, Start/Stop e OK).
 
