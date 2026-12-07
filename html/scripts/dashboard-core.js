@@ -342,7 +342,7 @@
                 };
 
                 // -------------------------------------------------------------
-                // Transporte dos dados (substitui o hub SignalR do original)
+                // Transporte dos dados: WebSocket com reconexao e fallback para HTTP
                 //
                 // WebSocket em /api/ws com laco "pull": o cliente envia "r" e o
                 // servidor responde com o JSON; a cada resposta o cliente pede a
