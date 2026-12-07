@@ -278,7 +278,8 @@ html/               menu, núcleo do painel e skins (JavaScript/SVG)
 config/             app.properties e keys.json
 plugins/            plugin de telemetria do jogo (DLL)
 tools/layout-gen/   gera o telemetry-layout.json a partir da definição da struct do plugin
-packaging/          ícone do executável
+tools/icon-gen/     gera o ícone (app.ico e app-icon.png): java tools\icon-gen\IconGen.java
+packaging/          ícone do executável (app-icon.svg é o desenho de referência)
 ```
 
 ### Memória compartilhada
