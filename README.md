@@ -232,6 +232,7 @@ Example: `ets2-painel-web.exe --sem-janela --dados-teste`
 | "Jogo aberto, aguardando o plugin" (game open, waiting for the plugin) | The plugin wasn't loaded: use **Servidor → Reinstalar plugin do jogo** (Server → Reinstall game plugin) and restart the game. |
 | A button says the game isn't in the foreground | Click the game window on the PC to make it active. |
 | A button does nothing in the game, but the log says `ok` | The key in `keys.json` doesn't match the game controls; see [Mapping the buttons](#mapping-the-buttons-to-your-in-game-keys). If it does, increase `KeyPressMs`. |
+| The two speed limit beeps don't play | Tap the screen once after opening or reloading the dashboard: browsers only allow sound after a tap. Also check the device volume and silent mode. |
 | "Nao foi possivel abrir a porta 25555" (couldn't open port 25555) | Another program (or another copy of this one) is using the port. Close it or use a different `Port` / `--porta=`. |
 
 The full log is in `ets2-painel-web.log`, in the program folder.

@@ -282,10 +282,15 @@
                     this.prevData = null;
                     this.frameData = null;
                     this.lastRafShimTime = 0;
+                    this.audioContext = null;
+                    this.lastSpeedLimit = 0;
+                    this.speedLimitAlerted = false;
                     this.endpointUrl = telemetryEndpointUrl;
                     this.skinConfig = skinConfig;
                     this.utils = this.utilityFunctions(skinConfig);
                     this.initializeRequestAnimationFrame();
+
+                    this.initializeAudio();
 
                     this.initialize(skinConfig, this.utils);
 
@@ -497,6 +502,8 @@
 
                     $('.statusMessage').html(reason);
 
+                    this.checkSpeedLimit(data);
+
                     data = this.filter(data, this.utils);
 
                     data = this.internalFilter(data);
@@ -505,6 +512,62 @@
                     this.prevData = this.latestData;
                     this.frameData = this.latestData;
                     this.latestData = data;
+                };
+
+                Dashboard.prototype.checkSpeedLimit = function (data) {
+                    var limit = data.navigation.speedLimit;
+                    if (!(limit > 0))
+                        return;
+                    var speed = Math.round(Math.abs(data.truck.speed));
+                    if (limit !== this.lastSpeedLimit) {
+                        this.lastSpeedLimit = limit;
+                        this.speedLimitAlerted = false;
+                    }
+                    if (speed >= limit) {
+                        if (!this.speedLimitAlerted) {
+                            this.speedLimitAlerted = true;
+                            this.playSpeedLimitBeeps();
+                        }
+                    } else if (speed <= limit - Dashboard.speedLimitRearmMargin) {
+                        this.speedLimitAlerted = false;
+                    }
+                };
+
+                Dashboard.prototype.initializeAudio = function () {
+                    var _this = this;
+                    var AudioContextClass = window['AudioContext'] || window['webkitAudioContext'];
+                    if (!AudioContextClass)
+                        return;
+                    var unlock = function () {
+                        if (!_this.audioContext)
+                            _this.audioContext = new AudioContextClass();
+                        if (_this.audioContext.state !== 'running')
+                            _this.audioContext.resume();
+                    };
+                    document.addEventListener('touchend', unlock, true);
+                    document.addEventListener('click', unlock, true);
+                };
+
+                Dashboard.prototype.playSpeedLimitBeeps = function () {
+                    var context = this.audioContext;
+                    if (!context || context.state !== 'running')
+                        return;
+                    var duration = 0.09;
+                    for (var i = 0; i < 2; i++) {
+                        var start = context.currentTime + 0.02 + i * 0.18;
+                        var oscillator = context.createOscillator();
+                        var gain = context.createGain();
+                        oscillator.type = 'square';
+                        oscillator.frequency.value = 1400;
+                        gain.gain.setValueAtTime(0, start);
+                        gain.gain.linearRampToValueAtTime(0.3, start + 0.005);
+                        gain.gain.setValueAtTime(0.3, start + duration - 0.01);
+                        gain.gain.linearRampToValueAtTime(0, start + duration);
+                        oscillator.connect(gain);
+                        gain.connect(context.destination);
+                        oscillator.start(start);
+                        oscillator.stop(start + duration);
+                    }
                 };
 
                 Dashboard.prototype.internalFilter = function (data) {
@@ -672,6 +735,7 @@
                     return;
                 };
                 Dashboard.reconnectDelay = 1000;
+                Dashboard.speedLimitRearmMargin = 3;
                 Dashboard.pollInterval = 50;
                 Dashboard.staleTimeout = 5000;
                 return Dashboard;

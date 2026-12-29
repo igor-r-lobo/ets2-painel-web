@@ -229,6 +229,7 @@ Exemplo: `ets2-painel-web.exe --sem-janela --dados-teste`
 | "Jogo aberto, aguardando o plugin" | O plugin não foi carregado: use **Servidor → Reinstalar plugin do jogo** e reinicie o jogo. |
 | Botão mostra "o jogo não está em primeiro plano" | Clique na janela do jogo no PC para deixá-la ativa. |
 | Botão não faz nada no jogo, mas o log diz `ok` | A tecla em `keys.json` não é a mesma dos controles do jogo; veja [Configurando os botões](#configurando-os-botões-para-as-teclas-do-seu-jogo). Se for, aumente `KeyPressMs`. |
+| Os dois bipes do limite de velocidade não tocam | Toque uma vez na tela depois de abrir ou recarregar o painel: o navegador só libera som após um toque. Confira também o volume e o modo silencioso do aparelho. |
 | "Não foi possível abrir a porta 25555" | Já existe outro programa usando a porta (ou outra cópia aberta). Feche-o ou use `Port` / `--porta=` diferentes. |
 
 O log completo fica em `ets2-painel-web.log`, na pasta do programa.
